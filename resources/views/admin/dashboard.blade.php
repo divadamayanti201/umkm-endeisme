@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -657,7 +656,6 @@
             gap: 12px;
         }
 
-        /* TABLET */
         @media(max-width: 1100px) {
             .main {
                 padding: 27px 24px;
@@ -672,7 +670,6 @@
             }
         }
 
-        /* MOBILE */
         @media(max-width: 700px) {
             .sidebar {
                 transform: translateX(-100%);
@@ -804,7 +801,6 @@
             }
         }
 
-        /* HP KECIL */
         @media(max-width: 420px) {
             .stats {
                 grid-template-columns: 1fr;
@@ -840,106 +836,14 @@
 
 <body>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-
-        <div class="brand">
-            <img src="{{ asset('images/logo-endeisme.jfif') }}" alt="Logo Endeisme">
-
-            <div>
-                <h2>ENDEISME</h2>
-                <p>Management System</p>
-            </div>
-        </div>
-
-        <div class="menu-label">MENU UTAMA</div>
-
-        <nav class="nav-menu">
-
-            
-<a href="{{ route('admin.dashboard') }}"
-   class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-
-    <span class="nav-icon">
-        <i data-lucide="layout-dashboard"></i>
-    </span>
-    <span>Dashboard</span>
-</a>
-
-<a href="{{ route('admin.produk.index') }}"
-   class="{{ request()->routeIs('admin.produk.*') ? 'active' : '' }}">
-
-    <span class="nav-icon">
-        <i data-lucide="package"></i>
-    </span>
-    <span>Data Produk</span>
-</a>
-
-
-           <a href="{{ route('admin.kategori.index') }}"
-   class="{{ request()->routeIs('admin.kategori.*') ? 'active' : '' }}">
-
-    <span class="nav-icon">
-        <i data-lucide="package"></i>
-    </span>
-    <span>Kategori</span>
-</a>
-
-  <a href="{{ route('admin.stok.index') }}"
-   class="{{ request()->routeIs('admin.stok.*') ? 'active' : '' }}">
-
-    <span class="nav-icon">
-        <i data-lucide="package"></i>
-    </span>
-    <span>Stok Barang</span>
-</a>
-           
-
-            <a href="#">
-                <span class="nav-icon"><i data-lucide="receipt-text"></i></span>
-                <span>Data Transaksi</span>
-            </a>
-
-            <a href="#">
-                <span class="nav-icon"><i data-lucide="shopping-bag"></i></span>
-                <span>Pesanan Online</span>
-            </a>
-
-            <a href="#">
-                <span class="nav-icon"><i data-lucide="chart-no-axes-combined"></i></span>
-                <span>Laporan</span>
-            </a>
-
-            <a href="#">
-                <span class="nav-icon"><i data-lucide="users"></i></span>
-                <span>Kelola Pengguna</span>
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-
-                <button type="submit" class="logout-button">
-                    <i data-lucide="log-out"></i>
-                    Keluar dari Sistem
-                </button>
-            </form>
-        </div>
-
-    </aside>
-
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    @include('partials.sidebar')
 
     <!-- MAIN CONTENT -->
     <main class="main">
 
         <!-- HEADER -->
         <header class="topbar">
-
             <div class="page-heading">
-
                 <button class="mobile-menu" id="menuButton" aria-label="Buka menu">
                     <i data-lucide="menu"></i>
                 </button>
@@ -948,11 +852,9 @@
                     <h1>Dashboard</h1>
                     <p>Ringkasan aktivitas dan pengelolaan Endeisme.</p>
                 </div>
-
             </div>
 
             <div class="profile">
-
                 <div class="profile-avatar">
                     {{ strtoupper(substr(auth()->user()->nama ?? 'A', 0, 1)) }}
                 </div>
@@ -961,16 +863,12 @@
                     <strong>{{ auth()->user()->nama ?? 'Administrator' }}</strong>
                     <span>Administrator</span>
                 </div>
-
             </div>
-
         </header>
 
         <!-- WELCOME -->
         <section class="welcome">
-
             <div class="welcome-content">
-
                 <span class="welcome-tag">ADMINISTRATOR PANEL</span>
 
                 <h2>
@@ -982,30 +880,24 @@
                     Kelola produk, persediaan, transaksi, dan pesanan
                     Endeisme dengan lebih mudah melalui sistem ini.
                 </p>
-
             </div>
 
             <div class="welcome-date">
                 <span>TANGGAL HARI INI</span>
                 <strong>{{ now()->translatedFormat('d F Y') }}</strong>
             </div>
-
         </section>
 
         <!-- STATISTIK -->
         <section class="section">
-
             <div class="section-header">
                 <div>
                     <h3>Ringkasan Data</h3>
                     <p>Informasi keseluruhan sistem Endeisme.</p>
                 </div>
-
-              
             </div>
 
             <div class="stats">
-
                 <div class="stat-card">
                     <div class="stat-top">
                         <span class="stat-label">Total Produk</span>
@@ -1065,14 +957,11 @@
 
                     <div class="stat-description">Perlu diperiksa Admin</div>
                 </div>
-
             </div>
-
         </section>
 
         <!-- AKSES CEPAT -->
         <section class="section">
-
             <div class="section-header">
                 <div>
                     <h3>Akses Cepat</h3>
@@ -1081,8 +970,7 @@
             </div>
 
             <div class="quick-grid">
-
-                <a href="#" class="quick-card">
+                <a href="{{ Route::has('admin.produk.index') ? route('admin.produk.index') : '#' }}" class="quick-card">
                     <div class="quick-icon">
                         <i data-lucide="shopping-basket"></i>
                     </div>
@@ -1097,7 +985,7 @@
                     <span class="quick-link">Kelola Produk →</span>
                 </a>
 
-                <a href="#" class="quick-card">
+                <a href="{{ Route::has('admin.stok.index') ? route('admin.stok.index') : '#' }}" class="quick-card">
                     <div class="quick-icon">
                         <i data-lucide="boxes"></i>
                     </div>
@@ -1112,7 +1000,7 @@
                     <span class="quick-link">Kelola Stok →</span>
                 </a>
 
-                <a href="#" class="quick-card">
+                <a href="{{ Route::has('admin.laporan.index') ? route('admin.laporan.index') : '#' }}" class="quick-card">
                     <div class="quick-icon">
                         <i data-lucide="chart-no-axes-combined"></i>
                     </div>
@@ -1126,14 +1014,11 @@
 
                     <span class="quick-link">Lihat Laporan →</span>
                 </a>
-
             </div>
-
         </section>
 
         <!-- AKTIVITAS TERBARU -->
         <section class="section">
-
             <div class="section-header">
                 <div>
                     <h3>Aktivitas Terbaru</h3>
@@ -1147,43 +1032,30 @@
             </div>
 
             <div class="activity-card">
-
                 @forelse($aktivitasTerbaru as $aktivitas)
-
                     <div class="activity-item">
-
                         <div class="activity-icon
                             {{ $aktivitas['jenis'] === 'transaksi' ? 'activity-red' : '' }}
                             {{ $aktivitas['jenis'] === 'pesanan' ? 'activity-orange' : '' }}
                             {{ $aktivitas['jenis'] === 'stok' ? 'activity-green' : '' }}">
-
                             <i data-lucide="{{ $aktivitas['ikon'] }}"></i>
-
                         </div>
 
                         <div class="activity-content">
-
                             <h4>{{ $aktivitas['judul'] }}</h4>
-
                             <p>{{ $aktivitas['keterangan'] }}</p>
-
                             <span class="activity-time">
                                 <i data-lucide="clock-3"></i>
                                 {{ $aktivitas['waktu']->diffForHumans() }}
                             </span>
-
                         </div>
 
                         <div class="activity-arrow">
                             <i data-lucide="arrow-up-right"></i>
                         </div>
-
                     </div>
-
                 @empty
-
                     <div class="activity-empty">
-
                         <div class="empty-icon">
                             <i data-lucide="clipboard-list"></i>
                         </div>
@@ -1194,13 +1066,9 @@
                             Aktivitas transaksi, pesanan, dan stok akan muncul
                             di bagian ini setelah ada kegiatan dalam sistem.
                         </p>
-
                     </div>
-
                 @endforelse
-
             </div>
-
         </section>
 
         <!-- FOOTER -->
@@ -1212,10 +1080,8 @@
     </main>
 
     <script>
-        // Mengaktifkan ikon Lucide
         lucide.createIcons();
 
-        // Sidebar mobile
         const sidebar = document.getElementById('sidebar');
         const overlay = document.getElementById('sidebarOverlay');
         const menuButton = document.getElementById('menuButton');
@@ -1230,8 +1096,8 @@
             overlay.classList.remove('show');
         }
 
-        menuButton.addEventListener('click', openSidebar);
-        overlay.addEventListener('click', closeSidebar);
+        menuButton?.addEventListener('click', openSidebar);
+        overlay?.addEventListener('click', closeSidebar);
 
         window.addEventListener('resize', function () {
             if (window.innerWidth > 700) {

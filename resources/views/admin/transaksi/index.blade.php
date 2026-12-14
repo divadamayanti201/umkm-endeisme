@@ -67,30 +67,7 @@
     </style>
 </head>
 <body>
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <div class="brand">
-            <img src="{{ asset('images/logo-endeisme.jfif') }}" alt="Logo Endeisme">
-            <div><strong>ENDEISME</strong><small>Admin Management System</small></div>
-        </div>
-        <div class="menu-title">MENU UTAMA</div>
-        <nav class="menu">
-            <a href="{{ route('admin.dashboard') }}"><span class="ico">▦</span>Dashboard</a>
-            <a href="{{ route('admin.produk.index') }}"><span class="ico">◈</span>Data Produk</a>
-            <a href="{{ route('admin.kategori.index') }}"><span class="ico">▤</span>Data Kategori</a>
-            <a href="{{ route('admin.stok.index') }}"><span class="ico">▣</span>Stok Barang</a>
-            <a href="{{ route('admin.transaksi.index') }}" class="active"><span class="ico">▧</span>Data Transaksi</a>
-            <a href="#"><span class="ico">♧</span>Data Pesanan</a>
-            <a href="#"><span class="ico">▥</span>Laporan</a>
-        </nav>
-        <div class="sidebar-bottom">
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button class="logout" type="submit">↪ &nbsp; Keluar</button>
-            </form>
-        </div>
-    </aside>
-
+@include('partials.sidebar')
     <main class="main">
         <div class="topbar">
             <div style="display:flex;align-items:flex-start;gap:12px">

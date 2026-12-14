@@ -164,42 +164,7 @@
     </style>
 </head>
 <body>
-    <!-- SIDEBAR: desain disamakan dengan Dashboard dan Kategori -->
-    <aside class="sidebar" id="sidebar">
-        <div class="brand">
-            <img src="{{ asset('images/logo-endeisme.jfif') }}" alt="Logo Endeisme">
-            <div><h2>ENDEISME</h2><p>Management System</p></div>
-        </div>
-
-        <div class="menu-label">MENU UTAMA</div>
-        <nav class="nav-menu">
-            <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span><span>Dashboard</span>
-            </a>
-            <a href="{{ route('admin.produk.index') }}" class="{{ request()->routeIs('admin.produk.*') ? 'active' : '' }}">
-                <span class="nav-icon"><i data-lucide="package"></i></span><span>Data Produk</span>
-            </a>
-            <a href="{{ route('admin.kategori.index') }}" class="{{ request()->routeIs('admin.kategori.*') ? 'active' : '' }}">
-                <span class="nav-icon"><i data-lucide="tags"></i></span><span>Kategori</span>
-            </a>
-            <a href="{{ route('admin.stok.index') }}" class="{{ request()->routeIs('admin.stok.*') ? 'active' : '' }}">
-                <span class="nav-icon"><i data-lucide="warehouse"></i></span><span>Stok Barang</span>
-            </a>
-            <a href="#"><span class="nav-icon"><i data-lucide="receipt-text"></i></span><span>Data Transaksi</span></a>
-            <a href="#"><span class="nav-icon"><i data-lucide="shopping-bag"></i></span><span>Pesanan Online</span></a>
-            <a href="#"><span class="nav-icon"><i data-lucide="chart-no-axes-combined"></i></span><span>Laporan</span></a>
-            <a href="#"><span class="nav-icon"><i data-lucide="users"></i></span><span>Kelola Pengguna</span></a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="logout-button"><i data-lucide="log-out"></i>Keluar dari Sistem</button>
-            </form>
-        </div>
-    </aside>
-
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+@include('partials.sidebar')
 
     <main class="main">
         <header class="topbar">
