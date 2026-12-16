@@ -252,7 +252,7 @@
                                     <td>{{ $varian->firstItem() + $index }}</td>
                                     <td>
                                         <span class="product-name">{{ $item->produk->nama_produk ?? 'Produk tidak ditemukan' }}</span>
-                                        @if($item->kode_varian)<span class="sub-text">Kode: {{ $item->kode_varian }}</span>@endif
+                                       @if($item->code_varian)<span class="sub-text">Kode: {{ $item->code_varian }}</span>@endif
                                     </td>
                                     <td>{{ $item->desain ?: '-' }}</td>
                                     <td>{{ $item->warna ?: '-' }}</td>
