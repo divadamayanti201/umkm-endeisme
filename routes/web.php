@@ -2,23 +2,29 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PublicController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ProdukController;
 use App\Http\Controllers\Admin\KategoriController;
 use App\Http\Controllers\Admin\StokController;
 use App\Http\Controllers\Admin\TransaksiController;
 
+// Halaman Publik (Pengunjung tanpa login: Beranda/Profil UMKM & Katalog)
+Route::get('/', [PublicController::class, 'beranda'])->name('beranda');
+Route::get('/katalog', [PublicController::class, 'katalog'])->name('katalog');
+Route::get('/katalog/{id_produk}', [PublicController::class, 'detailProduk'])->name('katalog.detail');
+
 // Login
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.process');
 
-// Dashboard Kasir sementara
+// Dashboard Kasir
 Route::get('/kasir/dashboard', function () {
     return 'Halaman Kasir';
-})->middleware('auth')->name('kasir.dashboard');
+})->middleware(['auth', 'role:kasir'])->name('kasir.dashboard');
 
-// Semua halaman Admin harus login
-Route::middleware('auth')
+// Semua halaman Admin harus login dan ber-role admin
+Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
