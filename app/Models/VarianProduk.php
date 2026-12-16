@@ -3,42 +3,29 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VarianProduk extends Model
 {
-    protected $table = 'varian_produk';
-    protected $primaryKey = 'id_varian';
+    protected $table = 'product_variants';
 
     protected $fillable = [
-        'id_produk',
-        'kode_varian',
-        'desain',
+        'product_id',
         'warna',
         'ukuran',
-        'stok',
+        'sku',
+        'stok_awal',
+        'stok_sisa',
     ];
-    public function produk()
-{
-    return $this->belongsTo(Produk::class, 'id_produk', 'id_produk');
-}
 
-public function stokMasuk()
-{
-    return $this->hasMany(StokMasuk::class, 'id_varian', 'id_varian');
-}
+    public function produk(): BelongsTo
+    {
+        return $this->belongsTo(Produk::class, 'product_id');
+    }
 
-public function riwayatStok()
-{
-    return $this->hasMany(RiwayatStok::class, 'id_varian', 'id_varian');
-}
-
-public function detailTransaksi()
-{
-    return $this->hasMany(DetailTransaksi::class, 'id_varian', 'id_varian');
-}
-
-public function detailPesanan()
-{
-    return $this->hasMany(DetailPesanan::class, 'id_varian', 'id_varian');
-}
+    public function riwayatStok(): HasMany
+    {
+        return $this->hasMany(RiwayatStok::class, 'product_variant_id');
+    }
 }
