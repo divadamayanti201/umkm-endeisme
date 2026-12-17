@@ -33,13 +33,18 @@ class StokController extends Controller
         $varProdFk = Schema::hasColumn($variantTable, 'product_id') ? 'product_id' : 'id_produk';
         $varCodeCol = Schema::hasColumn($variantTable, 'sku')
             ? 'sku'
-            : (Schema::hasColumn($variantTable, 'kode_varian') ? 'kode_varian' : null);
+            : (Schema::hasColumn($variantTable, 'kode_varian')
+                ? 'kode_varian'
+                : (Schema::hasColumn($variantTable, 'code_varian') ? 'code_varian' : null));
         $varColorCol = Schema::hasColumn($variantTable, 'color')
             ? 'color'
             : (Schema::hasColumn($variantTable, 'warna') ? 'warna' : null);
         $varSizeCol = Schema::hasColumn($variantTable, 'size')
             ? 'size'
             : (Schema::hasColumn($variantTable, 'ukuran') ? 'ukuran' : null);
+        $varDesignCol = Schema::hasColumn($variantTable, 'design')
+            ? 'design'
+            : (Schema::hasColumn($variantTable, 'desain') ? 'desain' : null);
 
         $userPk = Schema::hasColumn('users', 'id') ? 'id' : 'id_user';
         $userNameCol = Schema::hasColumn('users', 'name') ? 'name' : 'nama';
@@ -68,11 +73,14 @@ class StokController extends Controller
             );
 
         if ($kataKunci) {
-            $query->where(function ($q) use ($kataKunci, $productTable, $prodNameCol, $variantTable, $varCodeCol, $varColorCol) {
+            $query->where(function ($q) use ($kataKunci, $productTable, $prodNameCol, $variantTable, $varCodeCol, $varColorCol, $varDesignCol) {
                 $q->where("{$productTable}.{$prodNameCol}", 'like', "%{$kataKunci}%");
 
                 if ($varCodeCol) {
                     $q->orWhere("{$variantTable}.{$varCodeCol}", 'like', "%{$kataKunci}%");
+                }
+                if ($varDesignCol) {
+                    $q->orWhere("{$variantTable}.{$varDesignCol}", 'like', "%{$kataKunci}%");
                 }
                 if ($varColorCol) {
                     $q->orWhere("{$variantTable}.{$varColorCol}", 'like', "%{$kataKunci}%");
@@ -161,28 +169,29 @@ class StokController extends Controller
             ->get();
 
         // Menyiapkan data untuk halaman Blade
-       $varian->getCollection()->transform(function ($item) {
-    $item->stok = $item->stok_val ?? ($item->stok ?? 0);
-    $item->kode_varian = $item->sku ?? ($item->kode_varian ?? null);
-    $item->desain = $item->desain ?? ($item->design ?? '-');
-    $item->produk = (object) [
-        'nama_produk' => $item->nama_produk ?? '-',
-        'name' => $item->nama_produk ?? '-',
-    ];
+        $varian->getCollection()->transform(function ($item) {
+            $item->stok = $item->stok_val ?? ($item->stok ?? 0);
+            $item->kode_varian = $item->sku ?? ($item->kode_varian ?? ($item->code_varian ?? null));
+            $item->desain = $item->desain ?? ($item->design ?? '-');
+            $item->produk = (object) [
+                'nama_produk' => $item->nama_produk ?? '-',
+                'name' => $item->nama_produk ?? '-',
+            ];
 
-    return $item;
-});
-$daftarVarian->transform(function ($item) {
-    $item->id_varian = $item->id ?? ($item->id_varian ?? null);
-    $item->stok = $item->stok_val ?? ($item->stok ?? 0);
-    $item->desain = $item->desain ?? ($item->design ?? 'Tanpa desain');
-    $item->produk = (object) [
-        'nama_produk' => $item->nama_produk ?? '-',
-        'name' => $item->nama_produk ?? '-',
-    ];
+            return $item;
+        });
 
-    return $item;
-});
+        $daftarVarian->transform(function ($item) {
+            $item->id_varian = $item->id ?? ($item->id_varian ?? null);
+            $item->stok = $item->stok_val ?? ($item->stok ?? 0);
+            $item->desain = $item->desain ?? ($item->design ?? 'Tanpa desain');
+            $item->produk = (object) [
+                'nama_produk' => $item->nama_produk ?? '-',
+                'name' => $item->nama_produk ?? '-',
+            ];
+
+            return $item;
+        });
 
         $riwayatStok->transform(function ($item) {
             $item->jumlah = $item->jumlah_val ?? ($item->jumlah ?? 0);
@@ -221,17 +230,18 @@ $daftarVarian->transform(function ($item) {
         $variantTable = Schema::hasTable('product_variants') ? 'product_variants' : 'varian_produk';
         $movementTable = Schema::hasTable('stock_movements') ? 'stock_movements' : 'stok_masuk';
         $stockCol = $this->resolveStockColumn($variantTable);
+        $varPk = Schema::hasColumn($variantTable, 'id') ? 'id' : 'id_varian';
 
         $request->validate([
-            'id_varian' => "required|exists:{$variantTable},id",
+            'id_varian' => "required|exists:{$variantTable},{$varPk}",
             'jumlah' => 'required|integer|min:1',
             'tanggal_masuk' => 'required|date',
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        DB::transaction(function () use ($request, $variantTable, $movementTable, $stockCol) {
+        DB::transaction(function () use ($request, $variantTable, $movementTable, $stockCol, $varPk) {
             $varian = DB::table($variantTable)
-                ->where('id', $request->id_varian)
+                ->where($varPk, $request->id_varian)
                 ->lockForUpdate()
                 ->first();
 
@@ -240,10 +250,11 @@ $daftarVarian->transform(function ($item) {
             }
 
             $stokSebelum = (int) ($varian->{$stockCol} ?? 0);
-            $stokSesudah = $stokSebelum + (int) $request->jumlah;
+            $jumlahMasuk = (int) $request->jumlah;
+            $stokSesudah = $stokSebelum + $jumlahMasuk;
 
             DB::table($variantTable)
-                ->where('id', $request->id_varian)
+                ->where($varPk, $request->id_varian)
                 ->update([
                     $stockCol => $stokSesudah,
                     'updated_at' => now(),
@@ -252,7 +263,7 @@ $daftarVarian->transform(function ($item) {
             if ($movementTable === 'stock_movements') {
                 $payload = [
                     'product_variant_id' => $request->id_varian,
-                    'quantity' => (int) $request->jumlah,
+                    'quantity' => $jumlahMasuk,
                     'created_at' => $request->tanggal_masuk . ' ' . now()->format('H:i:s'),
                     'updated_at' => now(),
                 ];
@@ -272,10 +283,41 @@ $daftarVarian->transform(function ($item) {
                 DB::table($movementTable)->insert([
                     'id_varian' => $request->id_varian,
                     'id_user' => Auth::id(),
-                    'jumlah' => $request->jumlah,
+                    'jumlah' => $jumlahMasuk,
                     'tanggal_masuk' => $request->tanggal_masuk,
                     'keterangan' => $request->keterangan,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
+            }
+
+            if (Schema::hasTable('riwayat_stok')) {
+                $riwayatData = [
+                    'jumlah' => $jumlahMasuk,
+                    'stok_sebelum' => $stokSebelum,
+                    'stok_sesudah' => $stokSesudah,
+                    'keterangan' => $request->keterangan ?? 'Penambahan stok melalui menu stok',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+
+                if (Schema::hasColumn('riwayat_stok', 'id_varian')) {
+                    $riwayatData['id_varian'] = $request->id_varian;
+                } elseif (Schema::hasColumn('riwayat_stok', 'product_variant_id')) {
+                    $riwayatData['product_variant_id'] = $request->id_varian;
+                }
+
+                if (Schema::hasColumn('riwayat_stok', 'id_user')) {
+                    $riwayatData['id_user'] = Auth::id();
+                } elseif (Schema::hasColumn('riwayat_stok', 'user_id')) {
+                    $riwayatData['user_id'] = Auth::id();
+                }
+
+                if (Schema::hasColumn('riwayat_stok', 'jenis')) {
+                    $riwayatData['jenis'] = 'masuk';
+                }
+
+                DB::table('riwayat_stok')->insert($riwayatData);
             }
         });
 

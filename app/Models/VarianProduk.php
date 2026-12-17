@@ -12,6 +12,8 @@ class VarianProduk extends Model
 
     protected $fillable = [
         'product_id',
+        'code_varian',
+        'desain',
         'warna',
         'ukuran',
         'sku',
