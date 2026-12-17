@@ -5,31 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Pesanan;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class PesananController extends Controller
 {
     public function index(Request $request)
     {
-        // Ringkasan pesanan
-        $totalPesanan = Pesanan::count();
-
-        $pesananPending = Pesanan::where(
-            'status_pesanan',
-            'pending'
-        )->count();
-
-        $pesananSelesai = Pesanan::where(
-            'status_pesanan',
-            'selesai'
-        )->count();
-
-        $pesananHariIni = Pesanan::whereDate(
-            'created_at',
-            today()
-        )->count();
-
-        // Daftar status
         $daftarStatus = [
             'pending' => 'Pending',
             'diproses' => 'Diproses',
@@ -37,17 +20,45 @@ class PesananController extends Controller
             'dibatalkan' => 'Dibatalkan',
         ];
 
-        // Ambil parameter filter
         $kataKunci = $request->input('cari');
         $status = $request->input('status');
         $tanggalMulai = $request->input('tanggal_mulai');
         $tanggalAkhir = $request->input('tanggal_akhir');
 
-        // Query pesanan beserta detail produknya
-        $query = Pesanan::with('detail')
-            ->withCount('detail');
+        if (!Schema::hasTable('pesanan')) {
+            $pesanan = new LengthAwarePaginator(
+                collect(),
+                0,
+                10,
+                1,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
 
-        // Pencarian
+            return view('admin.pesanan.index', [
+                'totalPesanan' => 0,
+                'pesananPending' => 0,
+                'pesananSelesai' => 0,
+                'pesananHariIni' => 0,
+                'daftarStatus' => $daftarStatus,
+                'pesanan' => $pesanan,
+                'kataKunci' => $kataKunci,
+                'status' => $status,
+                'tanggalMulai' => $tanggalMulai,
+                'tanggalAkhir' => $tanggalAkhir,
+            ]);
+        }
+
+        $totalPesanan = Pesanan::count();
+        $pesananPending = Pesanan::where('status_pesanan', 'pending')->count();
+        $pesananSelesai = Pesanan::where('status_pesanan', 'selesai')->count();
+        $pesananHariIni = Pesanan::whereDate('created_at', today())->count();
+
+        $hasDetailTable = Schema::hasTable('detail_pesanan');
+
+        $query = $hasDetailTable
+            ? Pesanan::with('detail')->withCount('detail')
+            : Pesanan::query();
+
         if ($kataKunci) {
             $query->where(function ($q) use ($kataKunci) {
                 $q->where('kode_pesanan', 'like', "%{$kataKunci}%")
@@ -56,12 +67,10 @@ class PesananController extends Controller
             });
         }
 
-        // Filter status
-        if (array_key_exists($status, $daftarStatus)) {
+        if (array_key_exists((string) $status, $daftarStatus)) {
             $query->where('status_pesanan', $status);
         }
 
-        // Filter tanggal
         if ($tanggalMulai) {
             $query->whereDate('created_at', '>=', $tanggalMulai);
         }
@@ -70,15 +79,15 @@ class PesananController extends Controller
             $query->whereDate('created_at', '<=', $tanggalAkhir);
         }
 
-        // Ambil data dengan pagination
         $pesanan = $query
             ->orderByDesc('created_at')
             ->paginate(10)
             ->withQueryString();
 
-        // Hitung total barang pada setiap pesanan
-        $pesanan->getCollection()->transform(function ($item) {
-            $item->total_item = $item->detail->sum('jumlah');
+        $pesanan->getCollection()->transform(function ($item) use ($hasDetailTable) {
+            $item->total_item = $hasDetailTable && $item->relationLoaded('detail')
+                ? $item->detail->sum('jumlah')
+                : 0;
 
             return $item;
         });
@@ -97,23 +106,22 @@ class PesananController extends Controller
         ));
     }
 
-    // Mengubah status pesanan
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
             'status_pesanan' => [
                 'required',
-                Rule::in([
-                    'pending',
-                    'diproses',
-                    'selesai',
-                    'dibatalkan',
-                ]),
+                Rule::in(['pending', 'diproses', 'selesai', 'dibatalkan']),
             ],
         ]);
 
-        $pesanan = Pesanan::findOrFail($id);
+        if (!Schema::hasTable('pesanan')) {
+            return redirect()
+                ->route('admin.pesanan.index')
+                ->with('error', 'Tabel pesanan belum tersedia di database.');
+        }
 
+        $pesanan = Pesanan::findOrFail($id);
         $pesanan->update([
             'status_pesanan' => $request->status_pesanan,
         ]);

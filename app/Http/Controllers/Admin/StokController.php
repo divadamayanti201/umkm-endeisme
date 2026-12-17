@@ -169,17 +169,19 @@ class StokController extends Controller
             ->get();
 
         // Menyiapkan data untuk halaman Blade
-        $varian->getCollection()->transform(function ($item) {
-            $item->stok = $item->stok_val ?? ($item->stok ?? 0);
-            $item->kode_varian = $item->sku ?? ($item->kode_varian ?? ($item->code_varian ?? null));
-            $item->desain = $item->desain ?? ($item->design ?? '-');
-            $item->produk = (object) [
-                'nama_produk' => $item->nama_produk ?? '-',
-                'name' => $item->nama_produk ?? '-',
-            ];
+       $varian->getCollection()->transform(function ($item) {
+    $item->stok = $item->stok_val ?? ($item->stok ?? 0);
+    $kode = $item->sku ?? ($item->kode_varian ?? ($item->code_varian ?? null));
+    $item->kode_varian = $kode;
+    $item->code_varian = $kode;
+    $item->desain = $item->desain ?? ($item->design ?? '-');
+    $item->produk = (object) [
+        'nama_produk' => $item->nama_produk ?? '-',
+        'name' => $item->nama_produk ?? '-',
+    ];
 
-            return $item;
-        });
+    return $item;
+});
 
         $daftarVarian->transform(function ($item) {
             $item->id_varian = $item->id ?? ($item->id_varian ?? null);
