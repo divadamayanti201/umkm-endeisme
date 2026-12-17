@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\KategoriController;
 use App\Http\Controllers\Admin\StokController;
 use App\Http\Controllers\Admin\TransaksiController;
 use App\Http\Controllers\Admin\PesananController;
+use App\Http\Controllers\Admin\LaporanController;
+
 // Halaman Publik (Pengunjung tanpa login: Beranda/Profil UMKM & Katalog)
 Route::get('/', [PublicController::class, 'beranda'])->name('beranda');
 Route::get('/katalog', [PublicController::class, 'katalog'])->name('katalog');
@@ -48,13 +50,18 @@ Route::middleware(['auth', 'role:admin'])
 
         // Transaksi -> URL: /admin/transaksi, Nama route: admin.transaksi.index
         Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
+
         // Pesanan
         Route::get('/pesanan', [PesananController::class, 'index'])
-        ->name('pesanan.index');
+            ->name('pesanan.index');
 
         Route::put('/pesanan/{id}/status', [PesananController::class, 'updateStatus'])
-        ->name('pesanan.updateStatus');
-        });
+            ->name('pesanan.updateStatus');
+
+        // Laporan
+        Route::get('/laporan', [LaporanController::class, 'index'])
+            ->name('laporan.index');
+    });
 
 // Logout
 Route::post('/logout', [AuthController::class, 'logout'])
