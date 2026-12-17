@@ -4,136 +4,201 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class StokController extends Controller
 {
+    private function resolveStockColumn(string $table): string
+    {
+        foreach (['stok_sisa', 'stock', 'quantity', 'qty', 'stok'] as $col) {
+            if (Schema::hasColumn($table, $col)) {
+                return $col;
+            }
+        }
+
+        return 'stok_sisa';
+    }
+
     // MENAMPILKAN HALAMAN STOK
     public function index(Request $request)
     {
+        $variantTable = Schema::hasTable('product_variants') ? 'product_variants' : 'varian_produk';
+        $productTable = Schema::hasTable('products') ? 'products' : 'produk';
+        $movementTable = Schema::hasTable('stock_movements') ? 'stock_movements' : 'stok_masuk';
+
+        $prodNameCol = Schema::hasColumn($productTable, 'name') ? 'name' : 'nama_produk';
+        $stockCol = $this->resolveStockColumn($variantTable);
+        $varProdFk = Schema::hasColumn($variantTable, 'product_id') ? 'product_id' : 'id_produk';
+        $varCodeCol = Schema::hasColumn($variantTable, 'sku')
+            ? 'sku'
+            : (Schema::hasColumn($variantTable, 'kode_varian') ? 'kode_varian' : null);
+        $varColorCol = Schema::hasColumn($variantTable, 'color')
+            ? 'color'
+            : (Schema::hasColumn($variantTable, 'warna') ? 'warna' : null);
+        $varSizeCol = Schema::hasColumn($variantTable, 'size')
+            ? 'size'
+            : (Schema::hasColumn($variantTable, 'ukuran') ? 'ukuran' : null);
+
+        $userPk = Schema::hasColumn('users', 'id') ? 'id' : 'id_user';
+        $userNameCol = Schema::hasColumn('users', 'name') ? 'name' : 'nama';
+
         // Ringkasan stok
-        $totalVarian = DB::table('varian_produk')->count();
-
-        $totalStok = DB::table('varian_produk')
-            ->sum('stok');
-
-        $stokMenipis = DB::table('varian_produk')
-            ->whereBetween('stok', [1, 5])
+        $totalVarian = DB::table($variantTable)->count();
+        $totalStok = (int) DB::table($variantTable)->sum($stockCol);
+        $stokMenipis = DB::table($variantTable)
+            ->whereBetween($stockCol, [1, 5])
             ->count();
 
         // Pencarian stok
         $kataKunci = $request->cari;
 
-        $query = DB::table('varian_produk')
+        $query = DB::table($variantTable)
             ->leftJoin(
-                'produk',
-                'varian_produk.id_produk',
+                $productTable,
+                "{$variantTable}.{$varProdFk}",
                 '=',
-                'produk.id_produk'
+                "{$productTable}.id"
             )
             ->select(
-                'varian_produk.*',
-                'produk.nama_produk'
+                "{$variantTable}.*",
+                "{$productTable}.{$prodNameCol} as nama_produk",
+                "{$variantTable}.{$stockCol} as stok_val"
             );
 
         if ($kataKunci) {
-            $query->where(function ($q) use ($kataKunci) {
-                $q->where('produk.nama_produk', 'like', "%{$kataKunci}%")
-                    ->orWhere('varian_produk.kode_varian', 'like', "%{$kataKunci}%")
-                    ->orWhere('varian_produk.desain', 'like', "%{$kataKunci}%")
-                    ->orWhere('varian_produk.warna', 'like', "%{$kataKunci}%");
+            $query->where(function ($q) use ($kataKunci, $productTable, $prodNameCol, $variantTable, $varCodeCol, $varColorCol) {
+                $q->where("{$productTable}.{$prodNameCol}", 'like', "%{$kataKunci}%");
+
+                if ($varCodeCol) {
+                    $q->orWhere("{$variantTable}.{$varCodeCol}", 'like', "%{$kataKunci}%");
+                }
+                if ($varColorCol) {
+                    $q->orWhere("{$variantTable}.{$varColorCol}", 'like', "%{$kataKunci}%");
+                }
             });
         }
 
         // Filter kondisi stok
         if ($request->kondisi === 'aman') {
-            $query->where('varian_produk.stok', '>', 5);
+            $query->where("{$variantTable}.{$stockCol}", '>', 5);
         } elseif ($request->kondisi === 'menipis') {
-            $query->whereBetween('varian_produk.stok', [1, 5]);
+            $query->whereBetween("{$variantTable}.{$stockCol}", [1, 5]);
         } elseif ($request->kondisi === 'habis') {
-            $query->where('varian_produk.stok', '<=', 0);
+            $query->where("{$variantTable}.{$stockCol}", '<=', 0);
         }
 
         $varian = $query
-            ->orderBy('produk.nama_produk')
+            ->orderBy("{$productTable}.{$prodNameCol}")
             ->paginate(10)
             ->withQueryString();
 
         // Daftar varian untuk pilihan pada modal
-        $daftarVarian = DB::table('varian_produk')
+        $daftarVarian = DB::table($variantTable)
             ->leftJoin(
-                'produk',
-                'varian_produk.id_produk',
+                $productTable,
+                "{$variantTable}.{$varProdFk}",
                 '=',
-                'produk.id_produk'
+                "{$productTable}.id"
             )
             ->select(
-                'varian_produk.*',
-                'produk.nama_produk'
+                "{$variantTable}.*",
+                "{$productTable}.{$prodNameCol} as nama_produk",
+                "{$variantTable}.{$stockCol} as stok_val"
             )
-            ->orderBy('produk.nama_produk')
+            ->orderBy("{$productTable}.{$prodNameCol}")
             ->get();
 
-        // Riwayat stok masuk
-        $riwayatStok = DB::table('stok_masuk')
-            ->join(
-                'varian_produk',
-                'stok_masuk.id_varian',
+        // Riwayat stok masuk / pergerakan stok
+        $movVarFk = Schema::hasColumn($movementTable, 'product_variant_id') ? 'product_variant_id' : 'id_varian';
+        $movUserFk = Schema::hasColumn($movementTable, 'user_id') ? 'user_id' : 'id_user';
+        $movDateCol = Schema::hasColumn($movementTable, 'created_at') ? 'created_at' : 'tanggal_masuk';
+        $movQtyCol = Schema::hasColumn($movementTable, 'quantity')
+            ? 'quantity'
+            : (Schema::hasColumn($movementTable, 'jumlah') ? 'jumlah' : 'qty');
+        $movNoteCol = Schema::hasColumn($movementTable, 'note')
+            ? 'note'
+            : (Schema::hasColumn($movementTable, 'keterangan') ? 'keterangan' : null);
+
+        $riwayatQuery = DB::table($movementTable)
+            ->leftJoin(
+                $variantTable,
+                "{$movementTable}.{$movVarFk}",
                 '=',
-                'varian_produk.id_varian'
+                "{$variantTable}.id"
             )
             ->leftJoin(
-                'produk',
-                'varian_produk.id_produk',
+                $productTable,
+                "{$variantTable}.{$varProdFk}",
                 '=',
-                'produk.id_produk'
+                "{$productTable}.id"
             )
             ->leftJoin(
                 'users',
-                'stok_masuk.id_user',
+                "{$movementTable}.{$movUserFk}",
                 '=',
-                'users.id_user'
+                "users.{$userPk}"
             )
             ->select(
-                'stok_masuk.*',
-                'varian_produk.warna',
-                'varian_produk.ukuran',
-                'produk.nama_produk',
-                'users.nama as nama_petugas'
-            )
-            ->orderByDesc('stok_masuk.tanggal_masuk')
+                "{$movementTable}.*",
+                "{$movementTable}.{$movQtyCol} as jumlah_val",
+                "{$movementTable}.{$movDateCol} as tanggal_val",
+                $movNoteCol ? "{$movementTable}.{$movNoteCol} as keterangan_val" : DB::raw("'' as keterangan_val"),
+                $varColorCol ? "{$variantTable}.{$varColorCol} as warna_val" : DB::raw("'' as warna_val"),
+                $varSizeCol ? "{$variantTable}.{$varSizeCol} as ukuran_val" : DB::raw("'' as ukuran_val"),
+                "{$productTable}.{$prodNameCol} as nama_produk",
+                "users.{$userNameCol} as nama_petugas"
+            );
+
+        if ($movementTable === 'stock_movements' && Schema::hasColumn($movementTable, 'type')) {
+            $riwayatQuery->whereIn("{$movementTable}.type", ['masuk', 'in']);
+        }
+
+        $riwayatStok = $riwayatQuery
+            ->orderByDesc("{$movementTable}.{$movDateCol}")
             ->limit(10)
             ->get();
 
         // Menyiapkan data untuk halaman Blade
-        $varian->getCollection()->transform(function ($item) {
-            $item->produk = (object) [
-                'nama_produk' => $item->nama_produk
-            ];
+       $varian->getCollection()->transform(function ($item) {
+    $item->stok = $item->stok_val ?? ($item->stok ?? 0);
+    $item->kode_varian = $item->sku ?? ($item->kode_varian ?? null);
+    $item->desain = $item->desain ?? ($item->design ?? '-');
+    $item->produk = (object) [
+        'nama_produk' => $item->nama_produk ?? '-',
+        'name' => $item->nama_produk ?? '-',
+    ];
 
-            return $item;
-        });
+    return $item;
+});
+$daftarVarian->transform(function ($item) {
+    $item->id_varian = $item->id ?? ($item->id_varian ?? null);
+    $item->stok = $item->stok_val ?? ($item->stok ?? 0);
+    $item->desain = $item->desain ?? ($item->design ?? 'Tanpa desain');
+    $item->produk = (object) [
+        'nama_produk' => $item->nama_produk ?? '-',
+        'name' => $item->nama_produk ?? '-',
+    ];
 
-        $daftarVarian->transform(function ($item) {
-            $item->produk = (object) [
-                'nama_produk' => $item->nama_produk
-            ];
-
-            return $item;
-        });
+    return $item;
+});
 
         $riwayatStok->transform(function ($item) {
+            $item->jumlah = $item->jumlah_val ?? ($item->jumlah ?? 0);
+            $item->tanggal_masuk = $item->tanggal_val ?? ($item->tanggal_masuk ?? $item->created_at ?? null);
+            $item->keterangan = $item->keterangan_val ?? ($item->keterangan ?? '');
             $item->varian = (object) [
-                'warna' => $item->warna,
-                'ukuran' => $item->ukuran,
+                'warna' => $item->warna_val ?? '',
+                'ukuran' => $item->ukuran_val ?? '',
                 'produk' => (object) [
-                    'nama_produk' => $item->nama_produk
-                ]
+                    'nama_produk' => $item->nama_produk ?? '-',
+                    'name' => $item->nama_produk ?? '-',
+                ],
             ];
-
             $item->user = (object) [
-                'nama' => $item->nama_petugas
+                'nama' => $item->nama_petugas ?? '-',
+                'name' => $item->nama_petugas ?? '-',
             ];
 
             return $item;
@@ -153,18 +218,20 @@ class StokController extends Controller
     // MENYIMPAN STOK MASUK
     public function store(Request $request)
     {
+        $variantTable = Schema::hasTable('product_variants') ? 'product_variants' : 'varian_produk';
+        $movementTable = Schema::hasTable('stock_movements') ? 'stock_movements' : 'stok_masuk';
+        $stockCol = $this->resolveStockColumn($variantTable);
+
         $request->validate([
-            'id_varian' => 'required|exists:varian_produk,id_varian',
+            'id_varian' => "required|exists:{$variantTable},id",
             'jumlah' => 'required|integer|min:1',
             'tanggal_masuk' => 'required|date',
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        DB::transaction(function () use ($request) {
-
-            // Mengunci data varian agar stok tidak salah dihitung
-            $varian = DB::table('varian_produk')
-                ->where('id_varian', $request->id_varian)
+        DB::transaction(function () use ($request, $variantTable, $movementTable, $stockCol) {
+            $varian = DB::table($variantTable)
+                ->where('id', $request->id_varian)
                 ->lockForUpdate()
                 ->first();
 
@@ -172,25 +239,44 @@ class StokController extends Controller
                 throw new \Exception('Varian produk tidak ditemukan.');
             }
 
-            $stokSebelum = $varian->stok;
-            $stokSesudah = $stokSebelum + $request->jumlah;
+            $stokSebelum = (int) ($varian->{$stockCol} ?? 0);
+            $stokSesudah = $stokSebelum + (int) $request->jumlah;
 
-            // Menambahkan stok
-            DB::table('varian_produk')
-                ->where('id_varian', $request->id_varian)
+            DB::table($variantTable)
+                ->where('id', $request->id_varian)
                 ->update([
-                    'stok' => $stokSesudah,
+                    $stockCol => $stokSesudah,
                     'updated_at' => now(),
                 ]);
 
-            // Mencatat barang masuk
-            DB::table('stok_masuk')->insert([
-                'id_varian' => $request->id_varian,
-                'id_user' => Auth::user()->id_user,
-                'jumlah' => $request->jumlah,
-                'tanggal_masuk' => $request->tanggal_masuk,
-                'keterangan' => $request->keterangan,
-            ]);
+            if ($movementTable === 'stock_movements') {
+                $payload = [
+                    'product_variant_id' => $request->id_varian,
+                    'quantity' => (int) $request->jumlah,
+                    'created_at' => $request->tanggal_masuk . ' ' . now()->format('H:i:s'),
+                    'updated_at' => now(),
+                ];
+
+                if (Schema::hasColumn($movementTable, 'user_id')) {
+                    $payload['user_id'] = Auth::id();
+                }
+                if (Schema::hasColumn($movementTable, 'type')) {
+                    $payload['type'] = 'masuk';
+                }
+                if (Schema::hasColumn($movementTable, 'note')) {
+                    $payload['note'] = $request->keterangan;
+                }
+
+                DB::table($movementTable)->insert($payload);
+            } else {
+                DB::table($movementTable)->insert([
+                    'id_varian' => $request->id_varian,
+                    'id_user' => Auth::id(),
+                    'jumlah' => $request->jumlah,
+                    'tanggal_masuk' => $request->tanggal_masuk,
+                    'keterangan' => $request->keterangan,
+                ]);
+            }
         });
 
         return redirect()

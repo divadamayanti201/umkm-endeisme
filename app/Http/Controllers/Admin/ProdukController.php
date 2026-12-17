@@ -4,241 +4,698 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class ProdukController extends Controller
 {
+    private function resolveProductTable(): string
+    {
+        return Schema::hasTable('products') ? 'products' : 'produk';
+    }
+
+    private function resolveCategoryTable(): string
+    {
+        return Schema::hasTable('categories') ? 'categories' : 'kategori';
+    }
+
+    private function resolveVariantTable(): string
+    {
+        return Schema::hasTable('product_variants') ? 'product_variants' : 'varian_produk';
+    }
+
+    private function resolveStockColumn(string $variantTable): string
+    {
+        foreach (['stok_sisa', 'stock', 'quantity', 'qty', 'stok'] as $col) {
+            if (Schema::hasColumn($variantTable, $col)) {
+                return $col;
+            }
+        }
+
+        return 'stok_sisa';
+    }
+
+    private function resolveVariantFk(string $variantTable): string
+    {
+        return Schema::hasColumn($variantTable, 'product_id') ? 'product_id' : 'id_produk';
+    }
+
+    private function resolveCategoryFk(string $productTable): string
+    {
+        return Schema::hasColumn($productTable, 'category_id') ? 'category_id' : 'id_kategori';
+    }
+
+    private function resolveProductNameCol(string $productTable): string
+    {
+        return Schema::hasColumn($productTable, 'name') ? 'name' : 'nama_produk';
+    }
+
+    private function resolveProductCodeCol(string $productTable): ?string
+    {
+        if (Schema::hasColumn($productTable, 'sku')) {
+            return 'sku';
+        }
+        if (Schema::hasColumn($productTable, 'kode_produk')) {
+            return 'kode_produk';
+        }
+
+        return null;
+    }
+
+    private function resolveProductPriceCol(string $productTable): string
+    {
+        return Schema::hasColumn($productTable, 'price') ? 'price' : 'harga';
+    }
+
+    private function resolveProductDescCol(string $productTable): ?string
+    {
+        if (Schema::hasColumn($productTable, 'description')) {
+            return 'description';
+        }
+        if (Schema::hasColumn($productTable, 'deskripsi')) {
+            return 'deskripsi';
+        }
+
+        return null;
+    }
+
+    private function resolveProductImageCol(string $productTable): ?string
+    {
+        if (Schema::hasColumn($productTable, 'image')) {
+            return 'image';
+        }
+        if (Schema::hasColumn($productTable, 'foto')) {
+            return 'foto';
+        }
+
+        return null;
+    }
+
+    private function resolveCategoryNameCol(string $categoryTable): string
+    {
+        return Schema::hasColumn($categoryTable, 'name') ? 'name' : 'nama_kategori';
+    }
+
+    private function normalizeStatusForDb(string $productTable, string $statusInput): array
+    {
+        if (Schema::hasColumn($productTable, 'is_active')) {
+            return ['is_active', in_array($statusInput, ['aktif', 'active', '1', 1, true], true) ? 1 : 0];
+        }
+
+        return ['status', $statusInput];
+    }
+
+    private function normalizeStatusForView($item): string
+    {
+        if (isset($item->status)) {
+            return (string) $item->status;
+        }
+        if (isset($item->is_active)) {
+            return (int) $item->is_active === 1 ? 'aktif' : 'nonaktif';
+        }
+
+        return 'aktif';
+    }
+
     public function index(Request $request)
     {
         $kataKunci = trim($request->input('kata_kunci', ''));
 
-        $query = DB::table('produk')
-            ->leftJoin('kategori', 'produk.id_kategori', '=', 'kategori.id_kategori')
-            ->select('produk.*', 'kategori.nama_kategori')
-            ->selectSub(function ($q) {
-                $q->from('varian_produk')->selectRaw('COUNT(*)')
-                    ->whereColumn('varian_produk.id_produk', 'produk.id_produk');
+        $productTable = $this->resolveProductTable();
+        $categoryTable = $this->resolveCategoryTable();
+        $variantTable = $this->resolveVariantTable();
+
+        $prodNameCol = $this->resolveProductNameCol($productTable);
+        $prodCodeCol = $this->resolveProductCodeCol($productTable);
+        $prodPriceCol = $this->resolveProductPriceCol($productTable);
+        $prodDescCol = $this->resolveProductDescCol($productTable);
+        $prodImageCol = $this->resolveProductImageCol($productTable);
+        $catFk = $this->resolveCategoryFk($productTable);
+        $catNameCol = $this->resolveCategoryNameCol($categoryTable);
+
+        $varFk = $this->resolveVariantFk($variantTable);
+        $stockCol = $this->resolveStockColumn($variantTable);
+        $varCodeCol = Schema::hasColumn($variantTable, 'sku')
+            ? 'sku'
+            : (Schema::hasColumn($variantTable, 'kode_varian') ? 'kode_varian' : null);
+        $hasDesignCol = Schema::hasColumn($variantTable, 'desain');
+        $hasColorCol = Schema::hasColumn($variantTable, 'warna');
+        $hasSizeCol = Schema::hasColumn($variantTable, 'ukuran');
+        $sizeOrderCol = $hasSizeCol ? 'ukuran' : 'id';
+
+        $selects = [
+            "{$productTable}.*",
+            "{$productTable}.id as id_produk",
+            "{$productTable}.{$prodNameCol} as nama_produk",
+            "{$productTable}.{$prodPriceCol} as harga",
+            "{$productTable}.{$catFk} as id_kategori",
+            "{$categoryTable}.{$catNameCol} as nama_kategori",
+        ];
+
+        if ($prodCodeCol) {
+            $selects[] = "{$productTable}.{$prodCodeCol} as kode_produk";
+        }
+        if ($prodDescCol) {
+            $selects[] = "{$productTable}.{$prodDescCol} as deskripsi";
+        }
+        if ($prodImageCol) {
+            $selects[] = "{$productTable}.{$prodImageCol} as foto";
+        }
+
+        $query = DB::table($productTable)
+            ->leftJoin($categoryTable, "{$productTable}.{$catFk}", '=', "{$categoryTable}.id")
+            ->select($selects)
+            ->selectSub(function ($q) use ($variantTable, $varFk, $productTable) {
+                $q->from($variantTable)
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn("{$variantTable}.{$varFk}", "{$productTable}.id");
             }, 'total_varian')
-            ->selectSub(function ($q) {
-                $q->from('varian_produk')->selectRaw('COALESCE(SUM(stok), 0)')
-                    ->whereColumn('varian_produk.id_produk', 'produk.id_produk');
+            ->selectSub(function ($q) use ($variantTable, $varFk, $stockCol, $productTable) {
+                $q->from($variantTable)
+                    ->selectRaw("COALESCE(SUM({$stockCol}), 0)")
+                    ->whereColumn("{$variantTable}.{$varFk}", "{$productTable}.id");
             }, 'total_stok');
 
         if ($kataKunci !== '') {
-            $query->where(function ($q) use ($kataKunci) {
-                $q->where('produk.nama_produk', 'like', "%{$kataKunci}%")
-                    ->orWhere('produk.kode_produk', 'like', "%{$kataKunci}%")
-                    ->orWhere('kategori.nama_kategori', 'like', "%{$kataKunci}%")
-                    ->orWhereExists(function ($sub) use ($kataKunci) {
-                        $sub->select(DB::raw(1))->from('varian_produk')
-                            ->whereColumn('varian_produk.id_produk', 'produk.id_produk')
-                            ->where(function ($v) use ($kataKunci) {
-                                $v->where('desain', 'like', "%{$kataKunci}%")
-                                    ->orWhere('warna', 'like', "%{$kataKunci}%")
-                                    ->orWhere('ukuran', 'like', "%{$kataKunci}%");
+            $query->where(function ($q) use (
+                $kataKunci,
+                $productTable,
+                $prodNameCol,
+                $prodCodeCol,
+                $categoryTable,
+                $catNameCol,
+                $variantTable,
+                $varFk,
+                $hasDesignCol,
+                $hasColorCol,
+                $hasSizeCol
+            ) {
+                $q->where("{$productTable}.{$prodNameCol}", 'like', "%{$kataKunci}%")
+                    ->orWhere("{$categoryTable}.{$catNameCol}", 'like', "%{$kataKunci}%");
+
+                if ($prodCodeCol) {
+                    $q->orWhere("{$productTable}.{$prodCodeCol}", 'like', "%{$kataKunci}%");
+                }
+
+                if ($hasDesignCol || $hasColorCol || $hasSizeCol) {
+                    $q->orWhereExists(function ($sub) use (
+                        $kataKunci,
+                        $variantTable,
+                        $varFk,
+                        $productTable,
+                        $hasDesignCol,
+                        $hasColorCol,
+                        $hasSizeCol
+                    ) {
+                        $sub->select(DB::raw(1))
+                            ->from($variantTable)
+                            ->whereColumn("{$variantTable}.{$varFk}", "{$productTable}.id")
+                            ->where(function ($v) use ($kataKunci, $hasDesignCol, $hasColorCol, $hasSizeCol) {
+                                $first = true;
+                                foreach (
+                                    [
+                                        $hasDesignCol ? 'desain' : null,
+                                        $hasColorCol ? 'warna' : null,
+                                        $hasSizeCol ? 'ukuran' : null,
+                                    ] as $col
+                                ) {
+                                    if (!$col) {
+                                        continue;
+                                    }
+                                    if ($first) {
+                                        $v->where($col, 'like', "%{$kataKunci}%");
+                                        $first = false;
+                                    } else {
+                                        $v->orWhere($col, 'like', "%{$kataKunci}%");
+                                    }
+                                }
                             });
                     });
+                }
             });
         }
 
-        $produk = $query->orderByDesc('produk.created_at')->paginate(10)->withQueryString();
-        $idProduk = $produk->getCollection()->pluck('id_produk');
-        $varianPerProduk = DB::table('varian_produk')->whereIn('id_produk', $idProduk)
-            ->orderBy('ukuran')->get()->groupBy('id_produk');
+        $produk = $query
+            ->orderByDesc("{$productTable}.created_at")
+            ->paginate(10)
+            ->withQueryString();
+
+        $idProduk = $produk->getCollection()->pluck('id');
+        $varianPerProduk = $idProduk->isEmpty()
+            ? collect()
+            : DB::table($variantTable)
+                ->whereIn($varFk, $idProduk)
+                ->orderBy($sizeOrderCol)
+                ->get()
+                ->map(function ($v) use ($varFk, $stockCol, $varCodeCol) {
+                    $v->id_varian = $v->id ?? ($v->id_varian ?? null);
+                    $v->id_produk = $v->{$varFk} ?? ($v->id_produk ?? null);
+                    $v->stok = $v->{$stockCol} ?? ($v->stok ?? 0);
+                    $v->kode_varian = $varCodeCol ? ($v->{$varCodeCol} ?? null) : ($v->kode_varian ?? null);
+                    $v->desain = $v->desain ?? '-';
+                    $v->warna = $v->warna ?? '-';
+                    $v->ukuran = $v->ukuran ?? '-';
+                    return $v;
+                })
+                ->groupBy('id_produk');
 
         $produk->getCollection()->transform(function ($item) use ($varianPerProduk) {
-            $item->daftar_varian = $varianPerProduk->get($item->id_produk, collect());
-            return $item;
-        });
+    $item->id_produk = $item->id ?? ($item->id_produk ?? null);
+    $item->kode_produk = $item->kode_produk ?? ($item->sku ?? ($item->code ?? '-'));
+    $item->foto = $item->foto ?? ($item->image ?? null);
+    $item->deskripsi = $item->deskripsi ?? ($item->description ?? '');
+    $item->status = $this->normalizeStatusForView($item);
+    $item->daftar_varian = $varianPerProduk->get($item->id_produk, collect());
 
-        $totalProduk = DB::table('produk')->count();
-        $totalKategori = DB::table('kategori')->count();
-        $totalVarian = DB::table('varian_produk')->count();
-        $kategori = DB::table('kategori')->orderBy('nama_kategori')->get();
+    return $item;
+});;
+
+        $totalProduk = DB::table($productTable)->count();
+        $totalKategori = DB::table($categoryTable)->count();
+        $totalVarian = DB::table($variantTable)->count();
+        $kategori = DB::table($categoryTable)
+            ->select('*', "id as id_kategori", "{$catNameCol} as nama_kategori")
+            ->orderBy($catNameCol)
+            ->get();
 
         return view('admin.produk.index', compact(
-            'produk', 'totalProduk', 'totalKategori', 'totalVarian', 'kategori', 'kataKunci'
+            'produk',
+            'totalProduk',
+            'totalKategori',
+            'totalVarian',
+            'kategori',
+            'kataKunci'
         ));
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $productTable = $this->resolveProductTable();
+        $categoryTable = $this->resolveCategoryTable();
+        $variantTable = $this->resolveVariantTable();
+
+        $prodNameCol = $this->resolveProductNameCol($productTable);
+        $prodCodeCol = $this->resolveProductCodeCol($productTable);
+        $prodPriceCol = $this->resolveProductPriceCol($productTable);
+        $prodDescCol = $this->resolveProductDescCol($productTable);
+        $prodImageCol = $this->resolveProductImageCol($productTable);
+        $catFk = $this->resolveCategoryFk($productTable);
+
+        $varFk = $this->resolveVariantFk($variantTable);
+        $stockCol = $this->resolveStockColumn($variantTable);
+        $hasDesignCol = Schema::hasColumn($variantTable, 'desain');
+        $hasColorCol = Schema::hasColumn($variantTable, 'warna');
+        $hasSizeCol = Schema::hasColumn($variantTable, 'ukuran');
+        $hasInitialStockCol = Schema::hasColumn($variantTable, 'stok_awal');
+
+        $rules = [
             'nama_produk' => 'required|string|max:255',
-            'kode_produk' => 'nullable|string|max:100|unique:produk,kode_produk',
-            'id_kategori' => 'nullable|exists:kategori,id_kategori',
+            'id_kategori' => "nullable|exists:{$categoryTable},id",
             'harga' => 'required|numeric|min:0',
             'deskripsi' => 'nullable|string',
             'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'status' => 'required|in:aktif,nonaktif',
             'varian' => 'required|array|min:1',
-            'varian.*.desain' => 'required|string|max:100',
-            'varian.*.warna' => 'required|string|max:100',
-            'varian.*.ukuran' => 'required|string|max:30',
             'varian.*.stok' => 'required|integer|min:0',
-        ]);
+        ];
 
-        DB::transaction(function () use ($request, $validated) {
-            $namaFoto = $request->hasFile('foto')
-                ? $request->file('foto')->store('produk', 'public') : null;
+        if ($prodCodeCol) {
+            $rules['kode_produk'] = "nullable|string|max:100|unique:{$productTable},{$prodCodeCol}";
+        }
+        if ($hasDesignCol) {
+            $rules['varian.*.desain'] = 'required|string|max:100';
+        }
+        if ($hasColorCol) {
+            $rules['varian.*.warna'] = 'required|string|max:100';
+        }
+        if ($hasSizeCol) {
+            $rules['varian.*.ukuran'] = 'required|string|max:30';
+        }
 
-            $idProduk = DB::table('produk')->insertGetId([
-                'nama_produk' => $validated['nama_produk'],
-                'kode_produk' => $validated['kode_produk'] ?? null,
-                'id_kategori' => $validated['id_kategori'] ?? null,
-                'harga' => $validated['harga'],
-                'deskripsi' => $validated['deskripsi'] ?? null,
-                'foto' => $namaFoto,
-                'status' => $validated['status'],
+        $validated = $request->validate($rules);
+
+        DB::transaction(function () use (
+            $request,
+            $validated,
+            $productTable,
+            $variantTable,
+            $prodNameCol,
+            $prodCodeCol,
+            $prodPriceCol,
+            $prodDescCol,
+            $prodImageCol,
+            $catFk,
+            $varFk,
+            $stockCol,
+            $hasDesignCol,
+            $hasColorCol,
+            $hasSizeCol,
+            $hasInitialStockCol
+        ) {
+            $fotoPath = $request->hasFile('foto')
+                ? $request->file('foto')->store('produk', 'public')
+                : null;
+
+            [$statusCol, $statusVal] = $this->normalizeStatusForDb($productTable, $validated['status']);
+
+            $dataProduk = [
+                $prodNameCol => $validated['nama_produk'],
+                $prodPriceCol => $validated['harga'],
+                $statusCol => $statusVal,
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+
+            if (Schema::hasColumn($productTable, $catFk)) {
+                $dataProduk[$catFk] = $validated['id_kategori'] ?? null;
+            }
+            if ($prodCodeCol) {
+                $dataProduk[$prodCodeCol] = $validated['kode_produk'] ?? null;
+            }
+            if ($prodDescCol) {
+                $dataProduk[$prodDescCol] = $validated['deskripsi'] ?? null;
+            }
+            if ($prodImageCol && $fotoPath) {
+                $dataProduk[$prodImageCol] = $fotoPath;
+            }
+
+            $idProduk = DB::table($productTable)->insertGetId($dataProduk);
 
             foreach ($validated['varian'] as $varian) {
-                DB::table('varian_produk')->insert([
-                    'id_produk' => $idProduk,
-                    'desain' => $varian['desain'],
-                    'warna' => $varian['warna'],
-                    'ukuran' => $varian['ukuran'],
-                    'stok' => $varian['stok'],
+                $dataVarian = [
+                    $varFk => $idProduk,
+                    $stockCol => (int) $varian['stok'],
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+
+                if ($hasInitialStockCol) {
+                    $dataVarian['stok_awal'] = (int) $varian['stok'];
+                }
+                if ($hasDesignCol && isset($varian['desain'])) {
+                    $dataVarian['desain'] = $varian['desain'];
+                }
+                if ($hasColorCol && isset($varian['warna'])) {
+                    $dataVarian['warna'] = $varian['warna'];
+                }
+                if ($hasSizeCol && isset($varian['ukuran'])) {
+                    $dataVarian['ukuran'] = $varian['ukuran'];
+                }
+
+                DB::table($variantTable)->insert($dataVarian);
             }
         });
 
-        return redirect()->route('admin.produk.index')->with('success', 'Produk dan seluruh variannya berhasil ditambahkan.');
+        return redirect()
+            ->route('admin.produk.index')
+            ->with('success', 'Produk dan seluruh variannya berhasil ditambahkan.');
     }
 
     public function update(Request $request, $id)
     {
-        $produk = DB::table('produk')->where('id_produk', $id)->first();
+        $productTable = $this->resolveProductTable();
+        $categoryTable = $this->resolveCategoryTable();
+        $variantTable = $this->resolveVariantTable();
+
+        $produk = DB::table($productTable)->where('id', $id)->first();
         abort_unless($produk, 404);
 
-        $validated = $request->validate([
+        $prodNameCol = $this->resolveProductNameCol($productTable);
+        $prodCodeCol = $this->resolveProductCodeCol($productTable);
+        $prodPriceCol = $this->resolveProductPriceCol($productTable);
+        $prodDescCol = $this->resolveProductDescCol($productTable);
+        $prodImageCol = $this->resolveProductImageCol($productTable);
+        $catFk = $this->resolveCategoryFk($productTable);
+
+        $varFk = $this->resolveVariantFk($variantTable);
+        $stockCol = $this->resolveStockColumn($variantTable);
+        $hasDesignCol = Schema::hasColumn($variantTable, 'desain');
+        $hasColorCol = Schema::hasColumn($variantTable, 'warna');
+        $hasSizeCol = Schema::hasColumn($variantTable, 'ukuran');
+
+        $rules = [
             'nama_produk' => 'required|string|max:255',
-            'kode_produk' => ['nullable', 'string', 'max:100', Rule::unique('produk', 'kode_produk')->ignore($id, 'id_produk')],
-            'id_kategori' => 'nullable|exists:kategori,id_kategori',
+            'id_kategori' => "nullable|exists:{$categoryTable},id",
             'harga' => 'required|numeric|min:0',
             'deskripsi' => 'nullable|string',
             'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'status' => 'required|in:aktif,nonaktif',
             'varian' => 'required|array|min:1',
             'varian.*.id_varian' => 'nullable|integer',
-            'varian.*.desain' => 'required|string|max:100',
-            'varian.*.warna' => 'required|string|max:100',
-            'varian.*.ukuran' => 'required|string|max:30',
             'varian.*.stok' => 'required|integer|min:0',
-        ]);
+        ];
+
+        if ($prodCodeCol) {
+            $rules['kode_produk'] = [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique($productTable, $prodCodeCol)->ignore($id, 'id'),
+            ];
+        }
+        if ($hasDesignCol) {
+            $rules['varian.*.desain'] = 'required|string|max:100';
+        }
+        if ($hasColorCol) {
+            $rules['varian.*.warna'] = 'required|string|max:100';
+        }
+        if ($hasSizeCol) {
+            $rules['varian.*.ukuran'] = 'required|string|max:30';
+        }
+
+        $validated = $request->validate($rules);
 
         $fotoBaru = null;
-        DB::transaction(function () use ($request, $validated, $id, &$fotoBaru) {
+        $fotoLama = $prodImageCol ? ($produk->{$prodImageCol} ?? null) : null;
+
+        DB::transaction(function () use (
+            $request,
+            $validated,
+            $id,
+            &$fotoBaru,
+            $productTable,
+            $variantTable,
+            $prodNameCol,
+            $prodCodeCol,
+            $prodPriceCol,
+            $prodDescCol,
+            $prodImageCol,
+            $catFk,
+            $varFk,
+            $stockCol,
+            $hasDesignCol,
+            $hasColorCol,
+            $hasSizeCol
+        ) {
+            [$statusCol, $statusVal] = $this->normalizeStatusForDb($productTable, $validated['status']);
+
             $dataProduk = [
-                'nama_produk' => $validated['nama_produk'],
-                'kode_produk' => $validated['kode_produk'] ?? null,
-                'id_kategori' => $validated['id_kategori'] ?? null,
-                'harga' => $validated['harga'],
-                'deskripsi' => $validated['deskripsi'] ?? null,
-                'status' => $validated['status'],
+                $prodNameCol => $validated['nama_produk'],
+                $prodPriceCol => $validated['harga'],
+                $statusCol => $statusVal,
                 'updated_at' => now(),
             ];
 
+            if (Schema::hasColumn($productTable, $catFk)) {
+                $dataProduk[$catFk] = $validated['id_kategori'] ?? null;
+            }
+            if ($prodCodeCol) {
+                $dataProduk[$prodCodeCol] = $validated['kode_produk'] ?? null;
+            }
+            if ($prodDescCol) {
+                $dataProduk[$prodDescCol] = $validated['deskripsi'] ?? null;
+            }
             if ($request->hasFile('foto')) {
                 $fotoBaru = $request->file('foto')->store('produk', 'public');
-                $dataProduk['foto'] = $fotoBaru;
+                if ($prodImageCol) {
+                    $dataProduk[$prodImageCol] = $fotoBaru;
+                }
             }
-            DB::table('produk')->where('id_produk', $id)->update($dataProduk);
+
+            DB::table($productTable)->where('id', $id)->update($dataProduk);
+
+            $hasMovementTable = Schema::hasTable('stock_movements');
+            $hasHistoryTable = Schema::hasTable('riwayat_stok');
 
             foreach ($validated['varian'] as $varian) {
                 $dataVarian = [
-                    'desain' => $varian['desain'],
-                    'warna' => $varian['warna'],
-                    'ukuran' => $varian['ukuran'],
-                    'stok' => $varian['stok'],
+                    $stockCol => (int) $varian['stok'],
                     'updated_at' => now(),
                 ];
 
+                if ($hasDesignCol && isset($varian['desain'])) {
+                    $dataVarian['desain'] = $varian['desain'];
+                }
+                if ($hasColorCol && isset($varian['warna'])) {
+                    $dataVarian['warna'] = $varian['warna'];
+                }
+                if ($hasSizeCol && isset($varian['ukuran'])) {
+                    $dataVarian['ukuran'] = $varian['ukuran'];
+                }
+
                 if (!empty($varian['id_varian'])) {
-                    $milikProduk = DB::table('varian_produk')
-                        ->where('id_varian', $varian['id_varian'])
-                        ->where('id_produk', $id)->exists();
-                    if (!$milikProduk) {
+                    $varianLama = DB::table($variantTable)
+                        ->where('id', $varian['id_varian'])
+                        ->where($varFk, $id)
+                        ->first();
+
+                    if (!$varianLama) {
                         abort(422, 'Varian yang dikirim tidak sesuai dengan produk.');
                     }
-                    $varianLama = DB::table('varian_produk')
-                        ->where('id_varian', $varian['id_varian'])
-                        ->where('id_produk', $id)->first();
 
-                    DB::table('varian_produk')->where('id_varian', $varian['id_varian'])
-                        ->where('id_produk', $id)->update($dataVarian);
+                    DB::table($variantTable)
+                        ->where('id', $varian['id_varian'])
+                        ->where($varFk, $id)
+                        ->update($dataVarian);
 
-                    if ((int) $varianLama->stok !== (int) $varian['stok']) {
-                        DB::table('riwayat_stok')->insert([
-                            'id_varian' => $varian['id_varian'],
-                            'id_user' => Auth::id(),
-                            'jenis' => 'penyesuaian',
-                            'jumlah' => abs((int) $varian['stok'] - (int) $varianLama->stok),
-                            'stok_sebelum' => (int) $varianLama->stok,
-                            'stok_sesudah' => (int) $varian['stok'],
-                            'keterangan' => 'Penyesuaian stok melalui edit produk',
-                            'created_at' => now(),
-                        ]);
+                    $stokLama = (int) ($varianLama->{$stockCol} ?? 0);
+                    $stokBaru = (int) $varian['stok'];
+
+                    if ($stokLama !== $stokBaru) {
+                        $selisih = abs($stokBaru - $stokLama);
+
+                        if ($hasMovementTable) {
+                            $payload = [
+                                'product_variant_id' => $varian['id_varian'],
+                                'quantity' => $selisih,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                            if (Schema::hasColumn('stock_movements', 'user_id')) {
+                                $payload['user_id'] = Auth::id();
+                            }
+                            if (Schema::hasColumn('stock_movements', 'type')) {
+                                $payload['type'] = 'penyesuaian';
+                            }
+                            if (Schema::hasColumn('stock_movements', 'note')) {
+                                $payload['note'] = 'Penyesuaian stok melalui edit produk';
+                            }
+                            DB::table('stock_movements')->insert($payload);
+                        } elseif ($hasHistoryTable) {
+                            DB::table('riwayat_stok')->insert([
+                                'id_varian' => $varian['id_varian'],
+                                'id_user' => Auth::id(),
+                                'jenis' => 'penyesuaian',
+                                'jumlah' => $selisih,
+                                'stok_sebelum' => $stokLama,
+                                'stok_sesudah' => $stokBaru,
+                                'keterangan' => 'Penyesuaian stok melalui edit produk',
+                                'created_at' => now(),
+                            ]);
+                        }
                     }
                 } else {
-                    $dataVarian['id_produk'] = $id;
+                    $dataVarian[$varFk] = $id;
                     $dataVarian['created_at'] = now();
-                    $idVarianBaru = DB::table('varian_produk')->insertGetId($dataVarian);
-                    if ((int) $varian['stok'] > 0) {
-                        DB::table('riwayat_stok')->insert([
-                            'id_varian' => $idVarianBaru,
-                            'id_user' => Auth::id(),
-                            'jenis' => 'masuk',
-                            'jumlah' => (int) $varian['stok'],
-                            'stok_sebelum' => 0,
-                            'stok_sesudah' => (int) $varian['stok'],
-                            'keterangan' => 'Stok awal varian baru',
-                            'created_at' => now(),
-                        ]);
+                    if (Schema::hasColumn($variantTable, 'stok_awal')) {
+                        $dataVarian['stok_awal'] = (int) $varian['stok'];
+                    }
+
+                    $idVarianBaru = DB::table($variantTable)->insertGetId($dataVarian);
+                    $stokBaru = (int) $varian['stok'];
+
+                    if ($stokBaru > 0) {
+                        if ($hasMovementTable) {
+                            $payload = [
+                                'product_variant_id' => $idVarianBaru,
+                                'quantity' => $stokBaru,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                            if (Schema::hasColumn('stock_movements', 'user_id')) {
+                                $payload['user_id'] = Auth::id();
+                            }
+                            if (Schema::hasColumn('stock_movements', 'type')) {
+                                $payload['type'] = 'masuk';
+                            }
+                            if (Schema::hasColumn('stock_movements', 'note')) {
+                                $payload['note'] = 'Stok awal varian baru';
+                            }
+                            DB::table('stock_movements')->insert($payload);
+                        } elseif ($hasHistoryTable) {
+                            DB::table('riwayat_stok')->insert([
+                                'id_varian' => $idVarianBaru,
+                                'id_user' => Auth::id(),
+                                'jenis' => 'masuk',
+                                'jumlah' => $stokBaru,
+                                'stok_sebelum' => 0,
+                                'stok_sesudah' => $stokBaru,
+                                'keterangan' => 'Stok awal varian baru',
+                                'created_at' => now(),
+                            ]);
+                        }
                     }
                 }
             }
         });
 
-        if ($fotoBaru && $produk->foto) {
-            Storage::disk('public')->delete($produk->foto);
+        if ($fotoBaru && $fotoLama) {
+            Storage::disk('public')->delete($fotoLama);
         }
 
-        return redirect()->route('admin.produk.index')->with('success', 'Data produk berhasil diperbarui.');
+        return redirect()
+            ->route('admin.produk.index')
+            ->with('success', 'Data produk berhasil diperbarui.');
     }
 
     public function destroy($id)
     {
-        $produk = DB::table('produk')->where('id_produk', $id)->first();
+        $productTable = $this->resolveProductTable();
+        $variantTable = $this->resolveVariantTable();
+        $varFk = $this->resolveVariantFk($variantTable);
+
+        $produk = DB::table($productTable)->where('id', $id)->first();
         abort_unless($produk, 404);
 
-        $idVarian = DB::table('varian_produk')->where('id_produk', $id)->pluck('id_varian');
-        $dipakaiTransaksi = DB::table('detail_transaksi')->whereIn('id_varian', $idVarian)->exists();
-        $dipakaiPesanan = DB::table('detail_pesanan')->whereIn('id_varian', $idVarian)->exists();
-        $adaRiwayat = DB::table('riwayat_stok')->whereIn('id_varian', $idVarian)->exists();
-        $adaStokMasuk = DB::table('stok_masuk')->whereIn('id_varian', $idVarian)->exists();
+        $idVarian = DB::table($variantTable)->where($varFk, $id)->pluck('id');
 
-        if ($dipakaiTransaksi || $dipakaiPesanan || $adaRiwayat || $adaStokMasuk) {
-            return redirect()->route('admin.produk.index')->with('error',
-                'Produk tidak dapat dihapus karena sudah memiliki riwayat transaksi, pesanan, atau stok. Nonaktifkan produk jika tidak ingin menampilkannya lagi.');
+        $dipakaiTransaksi = Schema::hasTable('detail_transaksi') && Schema::hasColumn('detail_transaksi', 'id_varian')
+            ? DB::table('detail_transaksi')->whereIn('id_varian', $idVarian)->exists()
+            : false;
+
+        $dipakaiPesanan = Schema::hasTable('detail_pesanan') && Schema::hasColumn('detail_pesanan', 'id_varian')
+            ? DB::table('detail_pesanan')->whereIn('id_varian', $idVarian)->exists()
+            : false;
+
+        $adaRiwayat = Schema::hasTable('riwayat_stok') && Schema::hasColumn('riwayat_stok', 'id_varian')
+            ? DB::table('riwayat_stok')->whereIn('id_varian', $idVarian)->exists()
+            : false;
+
+        $adaStokMasuk = Schema::hasTable('stok_masuk') && Schema::hasColumn('stok_masuk', 'id_varian')
+            ? DB::table('stok_masuk')->whereIn('id_varian', $idVarian)->exists()
+            : false;
+
+        $adaMovement = Schema::hasTable('stock_movements') && Schema::hasColumn('stock_movements', 'product_variant_id')
+            ? DB::table('stock_movements')->whereIn('product_variant_id', $idVarian)->exists()
+            : false;
+
+        if ($dipakaiTransaksi || $dipakaiPesanan || $adaRiwayat || $adaStokMasuk || $adaMovement) {
+            return redirect()
+                ->route('admin.produk.index')
+                ->with(
+                    'error',
+                    'Produk tidak dapat dihapus karena sudah memiliki riwayat transaksi, pesanan, atau stok. Nonaktifkan produk jika tidak ingin menampilkannya lagi.'
+                );
         }
 
-        DB::transaction(function () use ($id, $idVarian) {
-            DB::table('varian_produk')->whereIn('id_varian', $idVarian)->delete();
-            DB::table('produk')->where('id_produk', $id)->delete();
+        DB::transaction(function () use ($id, $idVarian, $productTable, $variantTable) {
+            if ($idVarian->isNotEmpty()) {
+                DB::table($variantTable)->whereIn('id', $idVarian)->delete();
+            }
+            DB::table($productTable)->where('id', $id)->delete();
         });
 
-        if ($produk->foto) {
-            Storage::disk('public')->delete($produk->foto);
+        $prodImageCol = $this->resolveProductImageCol($productTable);
+        $foto = $prodImageCol ? ($produk->{$prodImageCol} ?? null) : null;
+        if ($foto) {
+            Storage::disk('public')->delete($foto);
         }
 
-        return redirect()->route('admin.produk.index')->with('success', 'Produk berhasil dihapus.');
+        return redirect()
+            ->route('admin.produk.index')
+            ->with('success', 'Produk berhasil dihapus.');
     }
 }
