@@ -40,7 +40,7 @@ class StokController extends Controller
         if ($kataKunci) {
             $query->where(function ($q) use ($kataKunci) {
                 $q->where('produk.nama_produk', 'like', "%{$kataKunci}%")
-                    ->orWhere('varian_produk.kode_varian', 'like', "%{$kataKunci}%")
+                    ->orWhere('varian_produk.code_varian', 'like', "%{$kataKunci}%")
                     ->orWhere('varian_produk.desain', 'like', "%{$kataKunci}%")
                     ->orWhere('varian_produk.warna', 'like', "%{$kataKunci}%");
             });
@@ -151,50 +151,67 @@ class StokController extends Controller
     }
 
     // MENYIMPAN STOK MASUK
-    public function store(Request $request)
-    {
-        $request->validate([
-            'id_varian' => 'required|exists:varian_produk,id_varian',
-            'jumlah' => 'required|integer|min:1',
-            'tanggal_masuk' => 'required|date',
-            'keterangan' => 'nullable|string|max:255',
+
+public function store(Request $request)
+{
+    $request->validate([
+        'id_varian' => 'required|exists:varian_produk,id_varian',
+        'jumlah' => 'required|integer|min:1',
+        'tanggal_masuk' => 'required|date',
+        'keterangan' => 'nullable|string|max:255',
+    ]);
+
+    DB::transaction(function () use ($request) {
+
+        $varian = DB::table('varian_produk')
+            ->where('id_varian', $request->id_varian)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$varian) {
+            throw new \Exception('Varian produk tidak ditemukan.');
+        }
+
+        $stokSebelum = (int) $varian->stok;
+        $jumlahMasuk = (int) $request->jumlah;
+        $stokSesudah = $stokSebelum + $jumlahMasuk;
+
+        // Memperbarui stok varian
+        DB::table('varian_produk')
+            ->where('id_varian', $request->id_varian)
+            ->update([
+                'stok' => $stokSesudah,
+                'updated_at' => now(),
+            ]);
+
+        // Mencatat stok masuk
+        DB::table('stok_masuk')->insert([
+            'id_varian' => $request->id_varian,
+            'id_user' => Auth::id(),
+            'jumlah' => $jumlahMasuk,
+            'tanggal_masuk' => $request->tanggal_masuk,
+            'keterangan' => $request->keterangan,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
-        DB::transaction(function () use ($request) {
+        // Mencatat riwayat perubahan stok
+        DB::table('riwayat_stok')->insert([
+            'id_varian' => $request->id_varian,
+            'id_user' => Auth::id(),
+            'jenis' => 'masuk',
+            'jumlah' => $jumlahMasuk,
+            'stok_sebelum' => $stokSebelum,
+            'stok_sesudah' => $stokSesudah,
+            'keterangan' => $request->keterangan ?? 'Penambahan stok melalui menu stok',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    });
 
-            // Mengunci data varian agar stok tidak salah dihitung
-            $varian = DB::table('varian_produk')
-                ->where('id_varian', $request->id_varian)
-                ->lockForUpdate()
-                ->first();
+    return redirect()
+        ->route('admin.stok.index')
+        ->with('success', 'Stok barang berhasil ditambahkan.');
+}
 
-            if (!$varian) {
-                throw new \Exception('Varian produk tidak ditemukan.');
-            }
-
-            $stokSebelum = $varian->stok;
-            $stokSesudah = $stokSebelum + $request->jumlah;
-
-            // Menambahkan stok
-            DB::table('varian_produk')
-                ->where('id_varian', $request->id_varian)
-                ->update([
-                    'stok' => $stokSesudah,
-                    'updated_at' => now(),
-                ]);
-
-            // Mencatat barang masuk
-            DB::table('stok_masuk')->insert([
-                'id_varian' => $request->id_varian,
-                'id_user' => Auth::user()->id_user,
-                'jumlah' => $request->jumlah,
-                'tanggal_masuk' => $request->tanggal_masuk,
-                'keterangan' => $request->keterangan,
-            ]);
-        });
-
-        return redirect()
-            ->route('admin.stok.index')
-            ->with('success', 'Stok barang berhasil ditambahkan.');
-    }
 }
