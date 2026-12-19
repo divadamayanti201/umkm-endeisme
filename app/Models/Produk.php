@@ -29,4 +29,9 @@ class Produk extends Model
     {
         return $this->hasMany(VarianProduk::class, 'product_id');
     }
+
+    public function varian(): HasMany
+    {
+        return $this->varianProduk();
+    }
 }

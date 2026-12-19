@@ -10,19 +10,10 @@ class RoleMiddleware
 {
     public function handle(Request $request, Closure $next, string $role): Response
     {
-        if (!auth()->check()) {
-            return redirect()->route('login');
-        }
+        $user = $request->user();
+        $userRole = $user?->role ?? $user?->level ?? null;
 
-        if (auth()->user()->role !== $role) {
-            if (auth()->user()->role === 'admin') {
-                return redirect()->route('admin.dashboard');
-            }
-
-            if (auth()->user()->role === 'kasir') {
-                return redirect()->route('kasir.dashboard');
-            }
-
+        if (! $user || $userRole !== $role) {
             abort(403, 'Akses ditolak.');
         }
 

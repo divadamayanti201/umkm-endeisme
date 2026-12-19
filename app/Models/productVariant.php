@@ -11,10 +11,14 @@ class ProductVariant extends Model
 {
     use HasFactory;
 
+    protected $table = 'product_variants';
+
     protected $fillable = [
         'product_id',
+        'desain',
         'warna',
         'ukuran',
+        'harga',
         'sku',
         'stok_awal',
         'stok_sisa',
@@ -23,6 +27,7 @@ class ProductVariant extends Model
     protected function casts(): array
     {
         return [
+            'harga' => 'decimal:2',
             'stok_awal' => 'integer',
             'stok_sisa' => 'integer',
         ];
@@ -30,11 +35,11 @@ class ProductVariant extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class, 'product_id');
     }
 
     public function stockMovements(): HasMany
     {
-        return $this->hasMany(StockMovement::class);
+        return $this->hasMany(StockMovement::class, 'product_variant_id');
     }
 }

@@ -500,150 +500,6 @@
             margin-top: 14px;
         }
 
-        /* ACTIVITY */
-        .activity-live {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            color: #777;
-            font-size: 10px;
-            background: white;
-            padding: 8px 12px;
-            border: 1px solid var(--border);
-            border-radius: 20px;
-        }
-
-        .live-dot {
-            width: 7px;
-            height: 7px;
-            background: #35a66b;
-            border-radius: 50%;
-        }
-
-        .activity-card {
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 13px;
-            padding: 5px 22px;
-        }
-
-        .activity-item {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            padding: 17px 0;
-            border-bottom: 1px solid #f0f0f0;
-        }
-
-        .activity-item:last-child {
-            border-bottom: none;
-        }
-
-        .activity-icon {
-            width: 43px;
-            height: 43px;
-            min-width: 43px;
-            display: grid;
-            place-items: center;
-            border-radius: 11px;
-        }
-
-        .activity-icon svg {
-            width: 19px;
-            height: 19px;
-            stroke-width: 1.8;
-        }
-
-        .activity-red {
-            background: #fff0f1;
-            color: #b42332;
-        }
-
-        .activity-orange {
-            background: #fff5e9;
-            color: #d68a29;
-        }
-
-        .activity-green {
-            background: #eaf7ef;
-            color: #31965c;
-        }
-
-        .activity-content {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .activity-content h4 {
-            font-size: 12px;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-
-        .activity-content p {
-            font-size: 11px;
-            color: #858585;
-            line-height: 1.6;
-            overflow-wrap: anywhere;
-        }
-
-        .activity-time {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            color: #aaa;
-            font-size: 10px;
-            margin-top: 7px;
-        }
-
-        .activity-time svg {
-            width: 12px;
-            height: 12px;
-        }
-
-        .activity-arrow {
-            color: #bbb;
-        }
-
-        .activity-arrow svg {
-            width: 17px;
-            height: 17px;
-        }
-
-        .activity-empty {
-            text-align: center;
-            padding: 40px 20px;
-        }
-
-        .empty-icon {
-            width: 55px;
-            height: 55px;
-            display: grid;
-            place-items: center;
-            margin: 0 auto 14px;
-            border-radius: 15px;
-            background: #f5f5f5;
-            color: #999;
-        }
-
-        .empty-icon svg {
-            width: 25px;
-            height: 25px;
-        }
-
-        .activity-empty h4 {
-            font-size: 13px;
-            margin-bottom: 7px;
-        }
-
-        .activity-empty p {
-            max-width: 350px;
-            margin: auto;
-            color: #999;
-            font-size: 11px;
-            line-height: 1.7;
-        }
-
         /* FOOTER */
         .footer {
             border-top: 1px solid #e9e9e9;
@@ -762,37 +618,6 @@
 
             .quick-card p {
                 min-height: auto;
-            }
-
-            .section-header {
-                align-items: flex-start;
-            }
-
-            .activity-live,
-            .section-note {
-                display: none;
-            }
-
-            .activity-card {
-                padding: 5px 15px;
-            }
-
-            .activity-item {
-                gap: 11px;
-            }
-
-            .activity-icon {
-                width: 38px;
-                height: 38px;
-                min-width: 38px;
-            }
-
-            .activity-content p {
-                font-size: 10px;
-            }
-
-            .activity-arrow {
-                display: none;
             }
 
             .footer {
@@ -917,7 +742,7 @@
                     <div class="stat-top">
                         <span class="stat-label">Varian Produk</span>
                         <div class="stat-icon icon-orange">
-                            <i data-lucide="layers-3"></i>
+                            <i data-lucide="layers"></i>
                         </div>
                     </div>
 
@@ -932,7 +757,7 @@
                     <div class="stat-top">
                         <span class="stat-label">Total Transaksi</span>
                         <div class="stat-icon icon-green">
-                            <i data-lucide="receipt-text"></i>
+                            <i data-lucide="receipt"></i>
                         </div>
                     </div>
 
@@ -987,3 +812,49 @@
 
                 <a href="{{ Route::has('admin.stok.index') ? route('admin.stok.index') : '#' }}" class="quick-card">
                     <div class="quick-icon">
+                        <i data-lucide="boxes"></i>
+                    </div>
+
+                    <h4>Kelola Stok</h4>
+
+                    <p>
+                        Pantau dan perbarui stok varian produk
+                        agar ketersediaan barang selalu akurat.
+                    </p>
+
+                    <span class="quick-link">Kelola Stok →</span>
+                </a>
+
+                <a href="{{ Route::has('admin.laporan.index') ? route('admin.laporan.index') : '#' }}" class="quick-card">
+                    <div class="quick-icon">
+                        <i data-lucide="bar-chart-3"></i>
+                    </div>
+
+                    <h4>Laporan</h4>
+
+                    <p>
+                        Lihat ringkasan transaksi dan pesanan
+                        untuk memantau performa Endeisme.
+                    </p>
+
+                    <span class="quick-link">Lihat Laporan →</span>
+                </a>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <span>© {{ date('Y') }} Endeisme. Seluruh hak cipta dilindungi.</span>
+            <span>Panel Administrasi</span>
+        </footer>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>

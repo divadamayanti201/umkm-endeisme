@@ -10,12 +10,14 @@ class StockMovement extends Model
 {
     use HasFactory;
 
+    protected $table = 'stock_movements';
+
     protected $fillable = [
         'product_variant_id',
         'user_id',
         'type',
         'quantity',
-        'note',
+        'notes',
     ];
 
     protected function casts(): array
@@ -32,6 +34,6 @@ class StockMovement extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

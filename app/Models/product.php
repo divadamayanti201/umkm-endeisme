@@ -11,13 +11,17 @@ class Product extends Model
 {
     use HasFactory;
 
+    protected $table = 'products';
+
     protected $fillable = [
         'category_id',
+        'kode_produk',
         'name',
         'slug',
         'description',
         'price',
         'image',
+        'back_image',
         'is_active',
     ];
 
@@ -31,11 +35,11 @@ class Product extends Model
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
     public function variants(): HasMany
     {
-        return $this->hasMany(ProductVariant::class);
+        return $this->hasMany(ProductVariant::class, 'product_id');
     }
 }

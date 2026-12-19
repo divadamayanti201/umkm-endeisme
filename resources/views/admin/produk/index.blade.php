@@ -1181,7 +1181,7 @@
         <footer class="footer"><span>© {{ date('Y') }} Endeisme. All rights reserved.</span><span>Admin Management System</span></footer>
     </main>
 
-    <!-- MODAL TAMBAH PRODUK -->
+   <!-- MODAL TAMBAH PRODUK -->
     <div class="modal-overlay" id="modalTambahProduk" aria-hidden="true">
         <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="judulTambahProduk">
             <div class="modal-header"><div><h3 id="judulTambahProduk">Tambah Produk Baru</h3><p>Isi informasi produk dan tambahkan satu atau beberapa varian.</p></div><button type="button" class="modal-close" onclick="closeModal('modalTambahProduk')" aria-label="Tutup"><i data-lucide="x"></i></button></div>
@@ -1195,7 +1195,8 @@
                         <div class="modal-field"><label for="id_kategori">Kategori</label><select id="id_kategori" name="id_kategori"><option value="">Pilih kategori</option>@foreach($kategori as $kat)<option value="{{ $kat->id_kategori }}" {{ old('id_kategori') == $kat->id_kategori ? 'selected' : '' }}>{{ $kat->nama_kategori }}</option>@endforeach</select></div>
                         <div class="modal-field"><label for="harga">Harga Jual (Rp) *</label><input id="harga" type="number" name="harga" min="0" step="1" value="{{ old('harga') }}" required placeholder="Contoh: 150000"></div>
                         <div class="modal-field"><label for="status">Status Produk *</label><select id="status" name="status" required><option value="aktif" {{ old('status','aktif') === 'aktif' ? 'selected' : '' }}>Aktif</option><option value="nonaktif" {{ old('status') === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option></select></div>
-                        <div class="modal-field"><label for="foto">Foto Produk</label><div class="modal-photo-row"><div class="modal-photo-preview" id="photoPreview"><i data-lucide="image"></i></div><div class="modal-photo-input"><input type="file" id="foto" name="foto" accept=".jpg,.jpeg,.png,.webp" onchange="previewFoto(this)"><p class="form-note">Format JPG, JPEG, PNG, WEBP. Maksimal 2 MB.</p></div></div></div>
+                        <div class="modal-field"><label for="foto">Foto Tampak Depan</label><div class="modal-photo-row"><div class="modal-photo-preview" id="photoPreview"><i data-lucide="image"></i></div><div class="modal-photo-input"><input type="file" id="foto" name="foto" accept=".jpg,.jpeg,.png,.webp" onchange="previewFoto(this, 'photoPreview')"><p class="form-note">Format JPG, JPEG, PNG, WEBP. Maksimal 2 MB.</p></div></div></div>
+                        <div class="modal-field"><label for="foto_belakang">Foto Tampak Belakang</label><div class="modal-photo-row"><div class="modal-photo-preview" id="photoBackPreview"><i data-lucide="image"></i></div><div class="modal-photo-input"><input type="file" id="foto_belakang" name="foto_belakang" accept=".jpg,.jpeg,.png,.webp" onchange="previewFoto(this, 'photoBackPreview')"><p class="form-note">Opsional • Format JPG, JPEG, PNG, WEBP. Maksimal 2 MB.</p></div></div></div>
                         <div class="modal-field full"><label for="deskripsi">Deskripsi Produk</label><textarea id="deskripsi" name="deskripsi" placeholder="Tuliskan deskripsi singkat produk...">{{ old('deskripsi') }}</textarea></div>
                     </div>
                     <div class="variant-heading"><h4>Varian Produk *</h4><button type="button" class="btn-add-variant" onclick="tambahVarian()"><i data-lucide="plus"></i>Tambah Varian</button></div>
@@ -1217,6 +1218,10 @@
 
     <!-- MODAL EDIT SETIAP PRODUK -->
     @foreach($produk as $item)
+        @php
+            $fotoDepanItem = $item->foto ?? $item->image ?? null;
+            $fotoBelakangItem = $item->foto_belakang ?? $item->back_image ?? null;
+        @endphp
         <div class="modal-overlay" id="editProduk{{ $item->id_produk }}" aria-hidden="true">
             <div class="modal-box" role="dialog" aria-modal="true">
                 <div class="modal-header">
@@ -1234,7 +1239,28 @@
                             <div class="modal-field"><label>Kategori</label><select name="id_kategori"><option value="">Pilih kategori</option>@foreach($kategori as $kat)<option value="{{ $kat->id_kategori }}" {{ $item->id_kategori == $kat->id_kategori ? 'selected' : '' }}>{{ $kat->nama_kategori }}</option>@endforeach</select></div>
                             <div class="modal-field"><label>Harga Jual (Rp) *</label><input type="number" name="harga" min="0" step="1" value="{{ $item->harga }}" required></div>
                             <div class="modal-field"><label>Status Produk *</label><select name="status" required><option value="aktif" {{ $item->status === 'aktif' ? 'selected' : '' }}>Aktif</option><option value="nonaktif" {{ $item->status === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option></select></div>
-                            <div class="modal-field"><label>Ganti Foto Produk</label><input type="file" name="foto" accept=".jpg,.jpeg,.png,.webp"><p class="form-note">Kosongkan jika foto tidak ingin diganti. Maksimal 2 MB.</p></div>
+                            <div class="modal-field">
+                                <label>Ganti Foto Tampak Depan</label>
+                                <input type="file" name="foto" accept=".jpg,.jpeg,.png,.webp">
+                                <p class="form-note">
+                                    @if(!empty($fotoDepanItem))
+                                        Foto depan tersimpan. Kosongkan jika tidak ingin diganti. Maks. 2 MB.
+                                    @else
+                                        Belum ada foto depan. Format JPG, JPEG, PNG, WEBP. Maks. 2 MB.
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="modal-field">
+                                <label>Ganti Foto Tampak Belakang</label>
+                                <input type="file" name="foto_belakang" accept=".jpg,.jpeg,.png,.webp">
+                                <p class="form-note">
+                                    @if(!empty($fotoBelakangItem))
+                                        Foto belakang tersimpan. Kosongkan jika tidak ingin diganti. Maks. 2 MB.
+                                    @else
+                                        Opsional • Belum ada foto belakang. Maks. 2 MB.
+                                    @endif
+                                </p>
+                            </div>
                             <div class="modal-field full"><label>Deskripsi Produk</label><textarea name="deskripsi">{{ $item->deskripsi }}</textarea></div>
                         </div>
                         <div class="variant-heading"><h4>Varian Produk</h4><span class="form-note">Edit data varian atau tambahkan varian baru.</span></div>
@@ -1360,29 +1386,16 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        function previewFoto(input) {
-            const preview = document.getElementById('photoPreview');
-            const file = input.files && input.files[0];
-            if (!file) {
-                preview.innerHTML = '<i data-lucide="image"></i>';
-                if (window.lucide) lucide.createIcons();
-                return;
-            }
-            if (!file.type.startsWith('image/')) {
-                alert('Pilih file gambar yang valid.');
-                input.value = '';
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                preview.innerHTML = '';
-                const img = document.createElement('img');
-                img.src = event.target.result;
-                img.alt = 'Pratinjau foto produk';
-                preview.appendChild(img);
-            };
-            reader.readAsDataURL(file);
-        }
+ function previewFoto(input, targetId = 'photoPreview') {
+    const previewEl = document.getElementById(targetId);
+    if (!previewEl || !input.files || !input.files[0]) return;
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        previewEl.innerHTML = `<img src="${e.target.result}" alt="Preview Foto" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`;
+    };
+    reader.readAsDataURL(input.files[0]);
+}
 
         const sidebar = document.getElementById('sidebar');
         const overlay = document.getElementById('sidebarOverlay');

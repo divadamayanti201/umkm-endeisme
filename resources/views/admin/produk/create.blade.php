@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -114,7 +113,7 @@
 
         .section-title {
             font-size: 16px;
-            margin-bottom: 22px;
+            margin-bottom: 18px;
         }
 
         .form-group {
@@ -136,7 +135,7 @@
         .form-group select,
         .form-group textarea {
             width: 100%;
-            padding: 13px 14px;
+            padding: 12px 14px;
             border: 1px solid #e3e3e3;
             border-radius: 9px;
             font-size: 14px;
@@ -173,19 +172,27 @@
         .photo-box {
             border: 1px dashed #ccc;
             border-radius: 12px;
-            padding: 20px;
+            padding: 18px;
             text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .photo-label-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #292929;
         }
 
         .photo-preview {
             width: 100%;
-            height: 220px;
+            height: 170px;
             background: #f7f7f7;
             border-radius: 10px;
             display: grid;
             place-items: center;
             overflow: hidden;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
 
         .photo-preview img {
@@ -196,17 +203,32 @@
 
         .photo-preview i {
             color: #aaa;
-            width: 45px;
-            height: 45px;
+            width: 38px;
+            height: 38px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .gallery-grid img {
+            width: 100%;
+            height: 76px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #eee;
         }
 
         .upload-label {
             display: inline-block;
-            padding: 11px 18px;
+            padding: 9px 16px;
             border-radius: 8px;
             background: #fff0f0;
             color: #b51f32;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
         }
@@ -215,14 +237,152 @@
             background: #ffe1e1;
         }
 
-        .photo-box input {
+        .photo-box input[type="file"] {
             display: none;
         }
 
         .photo-box p {
-            font-size: 12px;
+            font-size: 11px;
             color: #999;
-            margin-top: 12px;
+            margin-top: 10px;
+        }
+
+        .variant-box {
+            border-top: 1px solid #eee;
+            margin-top: 24px;
+            padding-top: 22px;
+        }
+
+        .variant-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-add-group {
+            padding: 9px 14px;
+            border-radius: 8px;
+            border: 1px solid #b51f32;
+            background: #fff0f0;
+            color: #b51f32;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-add-group:hover {
+            background: #ffe1e1;
+        }
+
+        .color-group {
+            background: #fafafa;
+            border: 1px solid #e6e6e6;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .color-group-top {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+            padding-bottom: 14px;
+            border-bottom: 1px dashed #e0e0e0;
+            margin-bottom: 14px;
+        }
+
+        .field-col label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 6px;
+        }
+
+        .field-col input,
+        .field-col select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #dcdcdc;
+            border-radius: 8px;
+            font-size: 13px;
+            background: #fff;
+            color: #292929;
+        }
+
+        .size-rows-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+
+        .size-rows-header span {
+            font-size: 12px;
+            font-weight: 700;
+            color: #555;
+        }
+
+        .btn-add-size {
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            color: #292929;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-add-size:hover {
+            border-color: #b51f32;
+            color: #b51f32;
+        }
+
+        .size-row {
+            display: grid;
+            grid-template-columns: 1fr 160px auto;
+            gap: 10px;
+            align-items: end;
+            background: #fff;
+            border: 1px solid #ececec;
+            border-radius: 9px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+
+        .size-col label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .size-row select,
+        .size-row input {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #dcdcdc;
+            border-radius: 8px;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        .btn-remove {
+            padding: 8px 11px;
+            border-radius: 8px;
+            border: 1px solid #fecaca;
+            background: #fff5f5;
+            color: #b91c1c;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         .form-actions {
@@ -287,6 +447,13 @@
             }
         }
 
+        @media(max-width: 700px) {
+            .color-group-top,
+            .size-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
         @media(max-width: 550px) {
             .header {
                 align-items: flex-start;
@@ -312,7 +479,6 @@
 </head>
 
 <body>
-
 <div class="main">
 
     <div class="header">
@@ -323,10 +489,10 @@
 
         <div class="profile">
             <div class="avatar">
-                {{ strtoupper(substr(auth()->user()->nama, 0, 1)) }}
+                {{ strtoupper(substr(auth()->user()->nama ?? auth()->user()->name ?? 'A', 0, 1)) }}
             </div>
             <div>
-                <strong>{{ auth()->user()->nama }}</strong>
+                <strong>{{ auth()->user()->nama ?? auth()->user()->name ?? 'Administrator' }}</strong>
                 <small>Administrator</small>
             </div>
         </div>
@@ -339,15 +505,18 @@
 
     <div class="page-title">
         <h2>Informasi Produk Baru</h2>
-        <p>Lengkapi informasi produk yang ingin ditambahkan.</p>
+        <p>Satu produk bisa memiliki banyak foto, banyak warna, serta pilihan ukuran dan stok tiap varian.</p>
     </div>
 
     <div class="form-card">
 
-        @if($errors->any())
+        @if(session('popup_error') || $errors->any())
             <div class="alert-error">
                 <strong>Periksa kembali data yang kamu masukkan:</strong>
                 <ul style="margin: 8px 0 0 18px;">
+                    @if(session('popup_error'))
+                        <li>{{ session('popup_error') }}</li>
+                    @endif
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -355,7 +524,8 @@
             </div>
         @endif
 
-        <form action="{{ route('admin.produk.store') }}"
+        <form id="form-produk-baru"
+              action="{{ route('admin.produk.store') }}"
               method="POST"
               enctype="multipart/form-data">
 
@@ -383,7 +553,7 @@
                         <input type="text"
                                name="kode_produk"
                                value="{{ old('kode_produk') }}"
-                               placeholder="Contoh: PRD003">
+                               placeholder="Contoh: PRD007">
                         <small>Kode produk harus berbeda dari produk lainnya.</small>
                         @error('kode_produk')
                             <div class="error">{{ $message }}</div>
@@ -391,14 +561,18 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Kategori Produk</label>
-                        <select name="id_kategori">
+                        <label>Kategori Produk <span class="required">*</span></label>
+                        <select name="id_kategori" required>
                             <option value="">Pilih Kategori</option>
 
                             @foreach($kategori as $item)
-                                <option value="{{ $item->id_kategori }}"
-                                    {{ old('id_kategori') == $item->id_kategori ? 'selected' : '' }}>
-                                    {{ $item->nama_kategori }}
+                                @php
+                                    $katId = $item->id ?? $item->id_kategori;
+                                    $katNama = $item->name ?? $item->nama_kategori;
+                                @endphp
+                                <option value="{{ $katId }}"
+                                    {{ old('id_kategori') == $katId ? 'selected' : '' }}>
+                                    {{ $katNama }}
                                 </option>
                             @endforeach
                         </select>
@@ -413,15 +587,15 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Harga Produk <span class="required">*</span></label>
+                        <label>Harga Produk (Rp) <span class="required">*</span></label>
                         <input type="number"
                                name="harga"
                                value="{{ old('harga') }}"
-                               placeholder="Contoh: 120000"
+                               placeholder="Contoh: 85000"
                                min="0"
-                               step="0.01"
+                               step="1"
                                required>
-                        <small>Masukkan harga dalam Rupiah tanpa tanda titik atau Rp.</small>
+                        <small>Harga berlaku untuk produk ini.</small>
                         @error('harga')
                             <div class="error">{{ $message }}</div>
                         @enderror
@@ -447,20 +621,142 @@
                             </option>
                         </select>
                     </div>
+
+                    <div class="variant-box">
+                        <div class="variant-header">
+                            <div>
+                                <h3 class="section-title" style="margin-bottom: 2px;">Warna & Ukuran Produk <span class="required">*</span></h3>
+                                <small style="color:#888;">Isi warna sekali per blok, lalu klik <strong>+ Tambah Ukuran</strong> untuk ukuran lain.</small>
+                            </div>
+                            <button type="button" id="btn-tambah-warna" class="btn-add-group">+ Tambah Warna</button>
+                        </div>
+
+                        @php
+                            $ukuranList = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'All Size'];
+                            $oldVarian = old('varian', [
+                                ['desain' => '', 'warna' => '', 'ukuran' => 'M', 'stok' => 0],
+                            ]);
+
+                            $groupedVariants = [];
+                            foreach ($oldVarian as $v) {
+                                $key = trim((string) ($v['desain'] ?? '')) . '||' . trim((string) ($v['warna'] ?? ''));
+                                if (!isset($groupedVariants[$key])) {
+                                    $groupedVariants[$key] = [
+                                        'desain' => $v['desain'] ?? '',
+                                        'warna' => $v['warna'] ?? '',
+                                        'items' => [],
+                                    ];
+                                }
+                                $groupedVariants[$key]['items'][] = [
+                                    'ukuran' => $v['ukuran'] ?? '',
+                                    'stok' => $v['stok'] ?? 0,
+                                ];
+                            }
+                            $groupedVariants = array_values($groupedVariants);
+                        @endphp
+
+                        <div id="daftar-grup-warna">
+                            @foreach($groupedVariants as $group)
+                                <div class="color-group">
+                                    <div class="color-group-top">
+                                        <div class="field-col">
+                                            <label>Motif / Desain</label>
+                                            <input type="text"
+                                                   class="input-desain"
+                                                   value="{{ $group['desain'] }}"
+                                                   placeholder="Contoh: Motif Ragi">
+                                        </div>
+                                        <div class="field-col">
+                                            <label>Warna <span class="required">*</span></label>
+                                            <input type="text"
+                                                   class="input-warna"
+                                                   value="{{ $group['warna'] }}"
+                                                   placeholder="Contoh: Hitam"
+                                                   required>
+                                        </div>
+                                        <div>
+                                            <button type="button" class="btn-remove" onclick="hapusGrupWarna(this)">Hapus Warna</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="size-rows-header">
+                                        <span>Ukuran (Dropdown) & Stok</span>
+                                        <button type="button" class="btn-add-size" onclick="tambahBarisUkuran(this)">+ Tambah Ukuran</button>
+                                    </div>
+
+                                    <div class="daftar-ukuran">
+                                        @foreach($group['items'] as $item)
+                                            <div class="size-row">
+                                                <div class="size-col">
+                                                    <label>Ukuran <span class="required">*</span></label>
+                                                    <select class="select-ukuran" required>
+                                                        <option value="">-- Pilih Ukuran --</option>
+                                                        @foreach($ukuranList as $uk)
+                                                            <option value="{{ $uk }}" {{ ($item['ukuran'] ?? '') == $uk ? 'selected' : '' }}>
+                                                                {{ $uk }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <div class="size-col">
+                                                    <label>Stok <span class="required">*</span></label>
+                                                    <input type="number"
+                                                           class="input-stok"
+                                                           value="{{ $item['stok'] ?? 0 }}"
+                                                           placeholder="0"
+                                                           min="0"
+                                                           step="1"
+                                                           required>
+                                                </div>
+                                                <button type="button" class="btn-remove" onclick="hapusBarisUkuran(this)">Hapus</button>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div id="varian-hidden-inputs"></div>
+                    </div>
                 </div>
 
                 <div class="photo-column">
                     <h3 class="section-title">Foto Produk</h3>
 
                     <div class="photo-box">
+                        <div class="photo-label-title">Galeri Banyak Foto (6+ Foto)</div>
+                        <div class="gallery-grid" id="preview-galeri"></div>
 
-                        <div class="photo-preview" id="preview">
+                        <label for="images" class="upload-label">
+                            <i data-lucide="images" style="width:14px; vertical-align:middle;"></i>
+                            Pilih Banyak Foto
+                        </label>
+
+                        <input type="file"
+                               id="images"
+                               name="images[]"
+                               accept="image/jpeg,image/png,image/webp"
+                               multiple>
+
+                        <p>Bisa pilih 6 foto atau lebih sekaligus. JPG, PNG, WEBP.</p>
+
+                        @error('images')
+                            <div class="error">{{ $message }}</div>
+                        @enderror
+                        @error('images.*')
+                            <div class="error">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="photo-box">
+                        <div class="photo-label-title">Foto Tampak Depan (Opsional)</div>
+                        <div class="photo-preview" id="preview-depan">
                             <i data-lucide="image"></i>
                         </div>
 
                         <label for="foto" class="upload-label">
-                            <i data-lucide="upload" style="width:15px; vertical-align:middle;"></i>
-                            Pilih Foto
+                            <i data-lucide="upload" style="width:14px; vertical-align:middle;"></i>
+                            Pilih Foto Depan
                         </label>
 
                         <input type="file"
@@ -468,9 +764,32 @@
                                name="foto"
                                accept="image/jpeg,image/png,image/webp">
 
-                        <p>Format JPG, PNG, WEBP. Maksimal 2 MB.</p>
+                        <p>JPG, PNG, WEBP. Maksimal 4 MB.</p>
 
                         @error('foto')
+                            <div class="error">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="photo-box">
+                        <div class="photo-label-title">Foto Tampak Belakang (Opsional)</div>
+                        <div class="photo-preview" id="preview-belakang">
+                            <i data-lucide="image"></i>
+                        </div>
+
+                        <label for="foto_belakang" class="upload-label">
+                            <i data-lucide="upload" style="width:14px; vertical-align:middle;"></i>
+                            Pilih Foto Belakang
+                        </label>
+
+                        <input type="file"
+                               id="foto_belakang"
+                               name="foto_belakang"
+                               accept="image/jpeg,image/png,image/webp">
+
+                        <p>JPG, PNG, WEBP. Maksimal 4 MB.</p>
+
+                        @error('foto_belakang')
                             <div class="error">{{ $message }}</div>
                         @enderror
                     </div>
@@ -498,24 +817,135 @@
 <script>
     lucide.createIcons();
 
-    const inputFoto = document.getElementById('foto');
-    const preview = document.getElementById('preview');
+    function bindPreview(inputId, previewId, altText) {
+        const inputEl = document.getElementById(inputId);
+        const previewEl = document.getElementById(previewId);
+        if (!inputEl || !previewEl) return;
 
-    inputFoto.addEventListener('change', function(event) {
-        const file = event.target.files[0];
+        inputEl.addEventListener('change', function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
 
-        if (file) {
             const reader = new FileReader();
-
-            reader.onload = function(e) {
-                preview.innerHTML = `
-                    <img src="${e.target.result}" alt="Preview Foto Produk">
-                `;
+            reader.onload = function (e) {
+                previewEl.innerHTML = `<img src="${e.target.result}" alt="${altText}">`;
             };
-
             reader.readAsDataURL(file);
-        }
-    });
+        });
+    }
+
+    bindPreview('foto', 'preview-depan', 'Preview Foto Depan');
+    bindPreview('foto_belakang', 'preview-belakang', 'Preview Foto Belakang');
+
+    const imagesInput = document.getElementById('images');
+    const galleryPreview = document.getElementById('preview-galeri');
+    if (imagesInput && galleryPreview) {
+        imagesInput.addEventListener('change', function (event) {
+            galleryPreview.innerHTML = '';
+            Array.from(event.target.files).forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.alt = 'Preview Galeri Produk';
+                    galleryPreview.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+    }
+
+    const daftarGrupWarna = document.getElementById('daftar-grup-warna');
+    const btnTambahWarna = document.getElementById('btn-tambah-warna');
+    const hiddenContainer = document.getElementById('varian-hidden-inputs');
+    const formEl = document.getElementById('form-produk-baru');
+
+    if (btnTambahWarna && daftarGrupWarna) {
+        btnTambahWarna.addEventListener('click', function () {
+            const firstGroup = daftarGrupWarna.querySelector('.color-group');
+            const clone = firstGroup.cloneNode(true);
+
+            clone.querySelector('.input-desain').value = '';
+            clone.querySelector('.input-warna').value = '';
+
+            const sizeContainer = clone.querySelector('.daftar-ukuran');
+            const sizeRows = sizeContainer.querySelectorAll('.size-row');
+            sizeRows.forEach((row, idx) => {
+                if (idx > 0) {
+                    row.remove();
+                } else {
+                    row.querySelector('.select-ukuran').selectedIndex = 0;
+                    row.querySelector('.input-stok').value = '0';
+                }
+            });
+
+            daftarGrupWarna.appendChild(clone);
+        });
+    }
+
+    function hapusGrupWarna(btn) {
+        const groups = daftarGrupWarna.querySelectorAll('.color-group');
+        if (groups.length <= 1) return;
+        btn.closest('.color-group').remove();
+    }
+
+    function tambahBarisUkuran(btn) {
+        const group = btn.closest('.color-group');
+        const sizeContainer = group.querySelector('.daftar-ukuran');
+        const lastRow = sizeContainer.querySelector('.size-row:last-child');
+        const clone = lastRow.cloneNode(true);
+
+        clone.querySelector('.select-ukuran').selectedIndex = 0;
+        clone.querySelector('.input-stok').value = '0';
+
+        sizeContainer.appendChild(clone);
+    }
+
+    function hapusBarisUkuran(btn) {
+        const sizeContainer = btn.closest('.daftar-ukuran');
+        const rows = sizeContainer.querySelectorAll('.size-row');
+        if (rows.length <= 1) return;
+        btn.closest('.size-row').remove();
+    }
+
+    function sinkronkanInputVarian() {
+        if (!hiddenContainer || !daftarGrupWarna) return;
+        hiddenContainer.innerHTML = '';
+
+        let index = 0;
+        daftarGrupWarna.querySelectorAll('.color-group').forEach((group) => {
+            const desain = group.querySelector('.input-desain')?.value ?? '';
+            const warna = group.querySelector('.input-warna')?.value ?? '';
+
+            group.querySelectorAll('.size-row').forEach((row) => {
+                const ukuran = row.querySelector('.select-ukuran')?.value ?? '';
+                const stok = row.querySelector('.input-stok')?.value ?? '0';
+
+                const fields = {
+                    desain,
+                    warna,
+                    ukuran,
+                    stok,
+                };
+
+                Object.entries(fields).forEach(([key, val]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = `varian[${index}][${key}]`;
+                    input.value = val;
+                    hiddenContainer.appendChild(input);
+                });
+
+                index++;
+            });
+        });
+    }
+
+    if (formEl) {
+        formEl.addEventListener('submit', function () {
+            sinkronkanInputVarian();
+        }, true);
+    }
 </script>
 
 </body>

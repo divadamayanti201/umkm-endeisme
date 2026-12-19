@@ -24,8 +24,12 @@
                             class="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-[#202020] focus:border-[#b42332] focus:outline-none">
                         <option value="">Semua Kategori</option>
                         @foreach($kategori as $kat)
-                            <option value="{{ $kat->id_kategori }}" {{ request('kategori') == $kat->id_kategori ? 'selected' : '' }}>
-                                {{ $kat->nama_kategori }}
+                            @php
+                                $idKat = $kat->id ?? $kat->id_kategori ?? '';
+                                $namaKat = $kat->name ?? $kat->nama_kategori ?? 'Kategori';
+                            @endphp
+                            <option value="{{ $idKat }}" {{ (string) request('kategori') === (string) $idKat ? 'selected' : '' }}>
+                                {{ $namaKat }}
                             </option>
                         @endforeach
                     </select>
@@ -63,7 +67,7 @@
 
         @if(method_exists($produk, 'links'))
             <div class="mt-8">
-                {{ $produk->links() }}
+                {{ $produk->withQueryString()->links() }}
             </div>
         @endif
     @endif

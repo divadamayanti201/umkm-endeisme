@@ -107,11 +107,11 @@
                 $daftarKategori = (isset($kategori) && $kategori->isNotEmpty())
                     ? $kategori->take(5)
                     : collect([
-                        (object)['id_kategori' => null, 'nama_kategori' => 'Kaos', 'ikon' => 'shirt'],
-                        (object)['id_kategori' => null, 'nama_kategori' => 'Totebag', 'ikon' => 'shopping-bag'],
-                        (object)['id_kategori' => null, 'nama_kategori' => 'Topi', 'ikon' => 'compass'],
-                        (object)['id_kategori' => null, 'nama_kategori' => 'Outer & Kemeja', 'ikon' => 'layers'],
-                        (object)['id_kategori' => null, 'nama_kategori' => 'Aksesori', 'ikon' => 'sparkles'],
+                        (object)['id' => null, 'name' => 'Kaos', 'ikon' => 'shirt'],
+                        (object)['id' => null, 'name' => 'Totebag', 'ikon' => 'shopping-bag'],
+                        (object)['id' => null, 'name' => 'Topi', 'ikon' => 'compass'],
+                        (object)['id' => null, 'name' => 'Outer & Kemeja', 'ikon' => 'layers'],
+                        (object)['id' => null, 'name' => 'Aksesori', 'ikon' => 'sparkles'],
                     ]);
                 $ikonKategori = ['shirt', 'shopping-bag', 'compass', 'layers', 'sparkles'];
             @endphp
@@ -119,7 +119,9 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
                 @foreach($daftarKategori as $idx => $kat)
                     @php
-                        $urlKat = route('katalog', !empty($kat->id_kategori) ? ['kategori' => $kat->id_kategori] : []);
+                        $idKat = $kat->id ?? $kat->id_kategori ?? null;
+                        $namaKat = $kat->name ?? $kat->nama_kategori ?? 'Kategori';
+                        $urlKat = route('katalog', !empty($idKat) ? ['kategori' => $idKat] : []);
                         $namaIkon = $kat->ikon ?? ($ikonKategori[$idx % count($ikonKategori)]);
                     @endphp
                     <a href="{{ $urlKat }}"
@@ -128,7 +130,7 @@
                             <i data-lucide="{{ $namaIkon }}" class="w-7 h-7"></i>
                         </div>
                         <span class="mt-3 text-xs sm:text-sm font-bold text-[#202020] group-hover:text-[#b42332] transition">
-                            {{ $kat->nama_kategori }}
+                            {{ $namaKat }}
                         </span>
                     </a>
                 @endforeach
@@ -260,45 +262,47 @@
 
 @push('scripts')
 <script>
-    const pillarData = {
-        tenun: {
-            title: 'Makna Motif & Tenun Ikat',
-            desc: 'Setiap garis dan pola geometris merepresentasikan keseimbangan hidup, ketelitian, serta penghormatan terhadap warisan budaya yang dijaga lintas generasi.'
-        },
-        kelimutu: {
-            title: 'Inspirasi Alam & Jiwa Kelimutu',
-            desc: 'Menggambarkan keteguhan tanah Flores dan kekayaan warna alam yang menjadi kebanggaan sekaligus pengingat untuk merawat lingkungan.'
-        },
-        adat: {
-            title: 'Persaudaraan & Kearifan Ende',
-            desc: 'Menjunjung tinggi rasa saling menghargai, kebersamaan, dan kehangatan relasi sosial dalam kehidupan sehari-hari.'
-        },
-        karya: {
-            title: 'Ruang Ekspresi Generasi Muda',
-            desc: 'Mendorong anak muda Ende tampil percaya diri membawa identitas budaya ke ruang kreatif dan gaya hidup masa kini.'
-        }
-    };
+    (function () {
+        const pillarData = {
+            tenun: {
+                title: 'Makna Motif & Tenun Ikat',
+                desc: 'Setiap garis dan pola geometris merepresentasikan keseimbangan hidup, ketelitian, serta penghormatan terhadap warisan budaya yang dijaga lintas generasi.'
+            },
+            kelimutu: {
+                title: 'Inspirasi Alam & Jiwa Kelimutu',
+                desc: 'Menggambarkan keteguhan tanah Flores dan kekayaan warna alam yang menjadi kebanggaan sekaligus pengingat untuk merawat lingkungan.'
+            },
+            adat: {
+                title: 'Persaudaraan & Kearifan Ende',
+                desc: 'Menjunjung tinggi rasa saling menghargai, kebersamaan, dan kehangatan relasi sosial dalam kehidupan sehari-hari.'
+            },
+            karya: {
+                title: 'Ruang Ekspresi Generasi Muda',
+                desc: 'Mendorong anak muda Ende tampil percaya diri membawa identitas budaya ke ruang kreatif dan gaya hidup masa kini.'
+            }
+        };
 
-    const pillarBtns = document.querySelectorAll('.pillar-btn');
-    const pillarTitle = document.getElementById('pillarTitle');
-    const pillarDesc = document.getElementById('pillarDesc');
+        const pillarBtns = document.querySelectorAll('.pillar-btn');
+        const pillarTitle = document.getElementById('pillarTitle');
+        const pillarDesc = document.getElementById('pillarDesc');
 
-    pillarBtns.forEach(btn => {
-        btn.addEventListener('click', function () {
-            const info = pillarData[this.dataset.pillar];
-            if (!info) return;
+        pillarBtns.forEach(btn => {
+            btn.addEventListener('click', function () {
+                const info = pillarData[this.dataset.pillar];
+                if (!info) return;
 
-            pillarBtns.forEach(b => {
-                b.classList.remove('bg-[#b42332]', 'text-white');
-                b.classList.add('bg-[#f7f7f8]', 'text-[#292929]');
+                pillarBtns.forEach(b => {
+                    b.classList.remove('bg-[#b42332]', 'text-white');
+                    b.classList.add('bg-[#f7f7f8]', 'text-[#292929]');
+                });
+
+                this.classList.remove('bg-[#f7f7f8]', 'text-[#292929]');
+                this.classList.add('bg-[#b42332]', 'text-white');
+
+                pillarTitle.textContent = info.title;
+                pillarDesc.textContent = info.desc;
             });
-
-            this.classList.remove('bg-[#f7f7f8]', 'text-[#292929]');
-            this.classList.add('bg-[#b42332]', 'text-white');
-
-            pillarTitle.textContent = info.title;
-            pillarDesc.textContent = info.desc;
         });
-    });
+    })();
 </script>
 @endpush
