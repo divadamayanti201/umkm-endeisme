@@ -15,7 +15,12 @@ class KategoriController extends Controller
     {
         return Schema::hasTable('categories') ? 'categories' : 'kategori';
     }
-
+    private function resolveIdCol(string $table): string
+{
+    return Schema::hasColumn($table, 'id_kategori')
+        ? 'id_kategori'
+        : 'id';
+}
     private function resolveNameCol(string $table): string
     {
         return Schema::hasColumn($table, 'name') ? 'name' : 'nama_kategori';
@@ -36,6 +41,7 @@ class KategoriController extends Controller
     public function index(Request $request)
     {
         $table = $this->resolveTable();
+        $idCol = $this->resolveIdCol($table);
         $nameCol = $this->resolveNameCol($table);
         $descCol = $this->resolveDescCol($table);
         $hasSlug = Schema::hasColumn($table, 'slug');
@@ -45,11 +51,10 @@ class KategoriController extends Controller
         $kataKunci = trim((string) $request->input('kata_kunci', ''));
 
         $selects = [
-            "{$table}.*",
-            "{$table}.id as id_kategori",
-            "{$table}.{$nameCol} as nama_kategori",
-        ];
-
+    "{$table}.*",
+    "{$table}.{$idCol} as id_kategori",
+    "{$table}.{$nameCol} as nama_kategori",
+];
         if ($descCol) {
             $selects[] = "{$table}.{$descCol} as deskripsi";
         }
@@ -65,16 +70,15 @@ class KategoriController extends Controller
             : null;
 
         $query = DB::table($table)->select($selects);
-
-        if ($productTable && $catFk) {
-            $query->selectSub(function ($sub) use ($productTable, $catFk, $table) {
-                $sub->from($productTable)
-                    ->selectRaw('COUNT(*)')
-                    ->whereColumn("{$productTable}.{$catFk}", "{$table}.id");
-            }, 'jumlah_produk');
-        } else {
-            $query->selectRaw('0 as jumlah_produk');
-        }
+if ($productTable && $catFk) {
+    $query->selectSub(function ($sub) use ($productTable, $catFk, $table, $idCol) {
+        $sub->from($productTable)
+            ->selectRaw('COUNT(*)')
+            ->whereColumn("{$productTable}.{$catFk}", "{$table}.{$idCol}");
+    }, 'jumlah_produk');
+} else {
+    $query->selectRaw('0 as jumlah_produk');
+}
 
         if ($kataKunci !== '') {
             $query->where(function ($q) use ($kataKunci, $table, $nameCol, $descCol, $hasSlug) {
@@ -95,7 +99,7 @@ class KategoriController extends Controller
             ->withQueryString();
 
         $kategori->getCollection()->transform(function ($item) use ($hasIsActive, $hasStatus) {
-            $item->id_kategori = $item->id ?? ($item->id_kategori ?? null);
+            $item->id_kategori = $item->id_kategori ?? null;
             $item->nama_kategori = $item->nama_kategori ?? ($item->name ?? '-');
             $item->deskripsi = $item->deskripsi ?? ($item->description ?? '');
             $item->jumlah_produk = (int) ($item->jumlah_produk ?? 0);
@@ -141,10 +145,9 @@ class KategoriController extends Controller
         $validated = $request->validate($rules);
 
         $data = [
-            $nameCol => $validated['nama_kategori'],
-            'created_at' => now(),
-            'updated_at' => now(),
-        ];
+    $nameCol => $validated['nama_kategori'],
+    'created_at' => now(),
+];
 
         if ($descCol) {
             $data[$descCol] = $validated['deskripsi'] ?? null;
@@ -166,62 +169,64 @@ class KategoriController extends Controller
     }
 
     public function update(Request $request, $id)
-    {
-        $table = $this->resolveTable();
-        $nameCol = $this->resolveNameCol($table);
-        $descCol = $this->resolveDescCol($table);
-        $hasSlug = Schema::hasColumn($table, 'slug');
-        $hasIsActive = Schema::hasColumn($table, 'is_active');
-        $hasStatus = Schema::hasColumn($table, 'status');
+{
+    $table = $this->resolveTable();
+    $idCol = $this->resolveIdCol($table);
+    $nameCol = $this->resolveNameCol($table);
+    $descCol = $this->resolveDescCol($table);
+    $hasSlug = Schema::hasColumn($table, 'slug');
+    $hasIsActive = Schema::hasColumn($table, 'is_active');
+    $hasStatus = Schema::hasColumn($table, 'status');
 
-        $existing = DB::table($table)->where('id', $id)->first();
-        abort_unless($existing, 404);
+    $existing = DB::table($table)->where($idCol, $id)->first();
+    abort_unless($existing, 404);
 
-        $rules = [
-            'nama_kategori' => [
-                'required',
-                'string',
-                'max:150',
-                Rule::unique($table, $nameCol)->ignore($id, 'id'),
-            ],
-            'deskripsi' => 'nullable|string|max:500',
-        ];
+    $rules = [
+        'nama_kategori' => [
+            'required',
+            'string',
+            'max:150',
+            Rule::unique($table, $nameCol)->ignore($id, $idCol),
+        ],
+        'deskripsi' => 'nullable|string|max:500',
+    ];
 
-        if ($hasIsActive || $hasStatus) {
-            $rules['status'] = 'nullable|in:aktif,nonaktif';
-        }
-
-        $validated = $request->validate($rules);
-
-        $data = [
-            $nameCol => $validated['nama_kategori'],
-            'updated_at' => now(),
-        ];
-
-        if ($descCol) {
-            $data[$descCol] = $validated['deskripsi'] ?? null;
-        }
-        if ($hasSlug) {
-            $data['slug'] = Str::slug($validated['nama_kategori']);
-        }
-        if ($hasIsActive && isset($validated['status'])) {
-            $data['is_active'] = $validated['status'] === 'nonaktif' ? 0 : 1;
-        } elseif ($hasStatus && isset($validated['status'])) {
-            $data['status'] = $validated['status'];
-        }
-
-        DB::table($table)->where('id', $id)->update($data);
-
-        return redirect()
-            ->route('admin.kategori.index')
-            ->with('success', 'Kategori berhasil diperbarui.');
+    if ($hasIsActive || $hasStatus) {
+        $rules['status'] = 'nullable|in:aktif,nonaktif';
     }
+
+    $validated = $request->validate($rules);
+
+    $data = [
+        $nameCol => $validated['nama_kategori'],
+    ];
+
+    if ($descCol) {
+        $data[$descCol] = $validated['deskripsi'] ?? null;
+    }
+
+    if ($hasSlug) {
+        $data['slug'] = Str::slug($validated['nama_kategori']);
+    }
+
+    if ($hasIsActive && isset($validated['status'])) {
+        $data['is_active'] = $validated['status'] === 'nonaktif' ? 0 : 1;
+    } elseif ($hasStatus && isset($validated['status'])) {
+        $data['status'] = $validated['status'];
+    }
+
+    DB::table($table)->where($idCol, $id)->update($data);
+
+    return redirect()
+        ->route('admin.kategori.index')
+        ->with('success', 'Kategori berhasil diperbarui.');
+}
 
     public function destroy($id)
     {
         $table = $this->resolveTable();
-
-        $existing = DB::table($table)->where('id', $id)->first();
+        $idCol = $this->resolveIdCol($table);
+        $existing = DB::table($table)->where($idCol, $id)->first();
         abort_unless($existing, 404);
 
         $productTable = Schema::hasTable('products') ? 'products' : (Schema::hasTable('produk') ? 'produk' : null);
@@ -237,7 +242,7 @@ class KategoriController extends Controller
             }
         }
 
-        DB::table($table)->where('id', $id)->delete();
+       DB::table($table)->where($idCol, $id)->delete();
 
         return redirect()
             ->route('admin.kategori.index')

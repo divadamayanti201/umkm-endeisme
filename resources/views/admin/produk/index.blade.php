@@ -799,7 +799,7 @@
         }
         .variant-row {
             display:grid;
-            grid-template-columns:1.2fr 1fr .7fr .7fr 34px;
+            grid-template-columns:1.2fr 1fr .7fr .7fr .65fr 34px;
             gap:9px;
             align-items:end;
             padding:13px;
@@ -818,6 +818,9 @@
             padding:10px 8px;
             font-size:11px
         }
+        .variant-row input[name$="[stok]"] {
+    min-width: 90px;
+}
         .btn-remove-variant {
             width:32px;
             height:36px;
@@ -1104,14 +1107,32 @@
         </header>
 
         @if(session('success'))
-            <div class="alert-success"><i data-lucide="check-circle"></i><span>{{ session('success') }}</span></div>
-        @endif
-        @if($errors->any())
-            <div class="alert-error">
-                <i data-lucide="alert-circle"></i>
-                <div><strong>Data belum dapat disimpan:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-            </div>
-        @endif
+    <div class="alert-success">
+        <i data-lucide="check-circle"></i>
+        <span>{{ session('success') }}</span>
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="alert-error">
+        <i data-lucide="alert-circle"></i>
+        <span>{{ session('error') }}</span>
+    </div>
+@endif
+
+@if($errors->any())
+    <div class="alert-error">
+        <i data-lucide="alert-circle"></i>
+        <div>
+            <strong>Data belum dapat disimpan:</strong>
+            <ul>
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    </div>
+@endif
 
         <section class="page-intro">
             <div><h2>Daftar Produk</h2><p>Kelola informasi, harga, kategori, dan varian produk Endeisme.</p></div>
@@ -1187,6 +1208,7 @@
             <div class="modal-header"><div><h3 id="judulTambahProduk">Tambah Produk Baru</h3><p>Isi informasi produk dan tambahkan satu atau beberapa varian.</p></div><button type="button" class="modal-close" onclick="closeModal('modalTambahProduk')" aria-label="Tutup"><i data-lucide="x"></i></button></div>
             <form action="{{ route('admin.produk.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
+                <input type="hidden" name="_form_type" value="create">
                 <div class="modal-body">
                     <h4 class="modal-section-title">Informasi Produk</h4>
                     <div class="modal-grid">
@@ -1202,6 +1224,11 @@
                     <p class="form-note variant-help">Setiap varian berisi desain, warna, ukuran, dan jumlah stok.</p>
                     <div class="variant-list" id="variantList">
                         <div class="variant-row">
+                            <div class="modal-field">
+    <label>SKU Varian *</label>
+    <input name="varian[0][code_varian]" required maxlength="100"
+           placeholder="Contoh: END-KLM-HIT-M">
+</div>
                             <div class="modal-field"><label>Desain *</label><input name="varian[0][desain]" required maxlength="100" placeholder="Contoh: Motif Kelimutu"></div>
                             <div class="modal-field"><label>Warna *</label><input name="varian[0][warna]" required maxlength="100" placeholder="Contoh: Hitam"></div>
                             <div class="modal-field"><label>Ukuran *</label><input name="varian[0][ukuran]" required maxlength="30" placeholder="M"></div>
@@ -1215,48 +1242,201 @@
         </div>
     </div>
 
-    <!-- MODAL EDIT SETIAP PRODUK -->
-    @foreach($produk as $item)
-        <div class="modal-overlay" id="editProduk{{ $item->id_produk }}" aria-hidden="true">
-            <div class="modal-box" role="dialog" aria-modal="true">
-                <div class="modal-header">
-                    <div><h3>Edit Produk</h3><p>Perbarui informasi produk dan varian yang tersedia.</p></div>
-                    <button type="button" class="modal-close" onclick="closeModal('editProduk{{ $item->id_produk }}')" aria-label="Tutup"><i data-lucide="x"></i></button>
+    
+<!-- MODAL EDIT SETIAP PRODUK -->
+@foreach($produk as $item)
+    @php
+        $isOldEdit = old('_form_type') === 'edit'
+            && (string) old('_produk_id') === (string) $item->id_produk;
+
+        $defaultEditVariants = $item->daftar_varian->map(function ($v) {
+            return [
+                'id_varian' => $v->id_varian,
+                'code_varian' => $v->kode_varian,
+                'desain' => $v->desain,
+                'warna' => $v->warna,
+                'ukuran' => $v->ukuran,
+                'stok' => $v->stok,
+            ];
+        })->all();
+
+        $editVariants = $isOldEdit
+            ? old('varian', $defaultEditVariants)
+            : $defaultEditVariants;
+    @endphp
+
+    <div class="modal-overlay" id="editProduk{{ $item->id_produk }}" aria-hidden="true">
+        <div class="modal-box" role="dialog" aria-modal="true">
+
+            <div class="modal-header">
+                <div>
+                    <h3>Edit Produk</h3>
+                    <p>Perbarui informasi produk dan varian yang tersedia.</p>
                 </div>
-                <form action="{{ route('admin.produk.update', $item->id_produk) }}" method="POST" enctype="multipart/form-data">
-                    @csrf
-                    @method('PUT')
-                    <div class="modal-body">
-                        <h4 class="modal-section-title">Informasi Produk</h4>
-                        <div class="modal-grid">
-                            <div class="modal-field"><label>Nama Produk *</label><input name="nama_produk" value="{{ $item->nama_produk }}" maxlength="255" required></div>
-                            <div class="modal-field"><label>Kode Produk</label><input name="kode_produk" value="{{ $item->kode_produk }}" maxlength="100"></div>
-                            <div class="modal-field"><label>Kategori</label><select name="id_kategori"><option value="">Pilih kategori</option>@foreach($kategori as $kat)<option value="{{ $kat->id_kategori }}" {{ $item->id_kategori == $kat->id_kategori ? 'selected' : '' }}>{{ $kat->nama_kategori }}</option>@endforeach</select></div>
-                            <div class="modal-field"><label>Harga Jual (Rp) *</label><input type="number" name="harga" min="0" step="1" value="{{ $item->harga }}" required></div>
-                            <div class="modal-field"><label>Status Produk *</label><select name="status" required><option value="aktif" {{ $item->status === 'aktif' ? 'selected' : '' }}>Aktif</option><option value="nonaktif" {{ $item->status === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option></select></div>
-                            <div class="modal-field"><label>Ganti Foto Produk</label><input type="file" name="foto" accept=".jpg,.jpeg,.png,.webp"><p class="form-note">Kosongkan jika foto tidak ingin diganti. Maksimal 2 MB.</p></div>
-                            <div class="modal-field full"><label>Deskripsi Produk</label><textarea name="deskripsi">{{ $item->deskripsi }}</textarea></div>
-                        </div>
-                        <div class="variant-heading"><h4>Varian Produk</h4><span class="form-note">Edit data varian atau tambahkan varian baru.</span></div>
-                        <div class="variant-list edit-variant-list" id="editVariantList{{ $item->id_produk }}">
-                            @foreach($item->daftar_varian as $index => $varian)
-                                <div class="variant-row">
-                                    <input type="hidden" name="varian[{{ $index }}][id_varian]" value="{{ $varian->id_varian }}">
-                                    <div class="modal-field"><label>Desain *</label><input name="varian[{{ $index }}][desain]" value="{{ $varian->desain }}" maxlength="100" required></div>
-                                    <div class="modal-field"><label>Warna *</label><input name="varian[{{ $index }}][warna]" value="{{ $varian->warna }}" maxlength="100" required></div>
-                                    <div class="modal-field"><label>Ukuran *</label><input name="varian[{{ $index }}][ukuran]" value="{{ $varian->ukuran }}" maxlength="30" required></div>
-                                    <div class="modal-field"><label>Stok *</label><input name="varian[{{ $index }}][stok]" type="number" min="0" step="1" value="{{ $varian->stok }}" required></div>
-                                </div>
-                            @endforeach
-                        </div>
-                        <button type="button" class="btn-add-variant edit-variant-action" onclick="tambahVarianEdit({{ $item->id_produk }})"><i data-lucide="plus"></i>Tambah Varian</button>
-                        <p class="form-note edit-variant-note">Varian lama tidak dihapus dari riwayat transaksi. Untuk menjaga riwayat, penghapusan varian lama dilakukan terpisah.</p>
-                    </div>
-                    <div class="modal-footer"><button type="button" class="btn-modal-cancel" onclick="closeModal('editProduk{{ $item->id_produk }}')">Batal</button><button type="submit" class="btn-modal-save">Simpan Perubahan</button></div>
-                </form>
+                <button type="button" class="modal-close"
+                    onclick="closeModal('editProduk{{ $item->id_produk }}')"
+                    aria-label="Tutup">
+                    <i data-lucide="x"></i>
+                </button>
             </div>
+
+            <form action="{{ route('admin.produk.update', $item->id_produk) }}"
+                  method="POST" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+
+                <input type="hidden" name="_form_type" value="edit">
+                <input type="hidden" name="_produk_id" value="{{ $item->id_produk }}">
+
+                <div class="modal-body">
+                    <h4 class="modal-section-title">Informasi Produk</h4>
+
+                    <div class="modal-grid">
+                        <div class="modal-field">
+                            <label>Nama Produk *</label>
+                            <input name="nama_produk"
+                                value="{{ $isOldEdit ? old('nama_produk', $item->nama_produk) : $item->nama_produk }}"
+                                maxlength="255" required>
+                        </div>
+
+                        <div class="modal-field">
+                            <label>Kode Produk</label>
+                            <input name="kode_produk"
+                                value="{{ $isOldEdit ? old('kode_produk', $item->kode_produk) : $item->kode_produk }}"
+                                maxlength="100">
+                        </div>
+
+                        <div class="modal-field">
+                            <label>Kategori</label>
+                            @php
+                                $selectedKategori = $isOldEdit
+                                    ? old('id_kategori', $item->id_kategori)
+                                    : $item->id_kategori;
+                            @endphp
+
+                            <select name="id_kategori">
+                                <option value="">Pilih kategori</option>
+                                @foreach($kategori as $kat)
+                                    <option value="{{ $kat->id_kategori }}"
+                                        {{ (string) $selectedKategori === (string) $kat->id_kategori ? 'selected' : '' }}>
+                                        {{ $kat->nama_kategori }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="modal-field">
+                            <label>Harga Jual (Rp) *</label>
+                            <input type="number" name="harga" min="0" step="1"
+                                value="{{ $isOldEdit ? old('harga', $item->harga) : $item->harga }}"
+                                required>
+                        </div>
+
+                        <div class="modal-field">
+                            <label>Status Produk *</label>
+                            @php
+                                $selectedStatus = $isOldEdit
+                                    ? old('status', $item->status)
+                                    : $item->status;
+                            @endphp
+
+                            <select name="status" required>
+                                <option value="aktif" {{ $selectedStatus === 'aktif' ? 'selected' : '' }}>Aktif</option>
+                                <option value="nonaktif" {{ $selectedStatus === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                            </select>
+                        </div>
+
+                        <div class="modal-field">
+                            <label>Ganti Foto Produk</label>
+                            <input type="file" name="foto" accept=".jpg,.jpeg,.png,.webp">
+                            <p class="form-note">
+                                Kosongkan jika foto tidak ingin diganti. Maksimal 2 MB.
+                            </p>
+                        </div>
+
+                        <div class="modal-field full">
+                            <label>Deskripsi Produk</label>
+                            <textarea name="deskripsi">{{ $isOldEdit ? old('deskripsi', $item->deskripsi) : $item->deskripsi }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="variant-heading">
+                        <h4>Varian Produk</h4>
+                        <span class="form-note">Edit data varian atau tambahkan varian baru.</span>
+                    </div>
+
+                    <div class="variant-list edit-variant-list"
+                         id="editVariantList{{ $item->id_produk }}">
+
+                        @foreach($editVariants as $index => $varian)
+                            <div class="variant-row">
+                                <input type="hidden"
+                                    name="varian[{{ $index }}][id_varian]"
+                                    value="{{ data_get($varian, 'id_varian') }}">
+
+                                <div class="modal-field">
+                                    <label>SKU Varian *</label>
+                                    <input name="varian[{{ $index }}][code_varian]"
+                                        value="{{ data_get($varian, 'code_varian') }}"
+                                        maxlength="100" required>
+                                </div>
+
+                                <div class="modal-field">
+                                    <label>Desain *</label>
+                                    <input name="varian[{{ $index }}][desain]"
+                                        value="{{ data_get($varian, 'desain') }}"
+                                        maxlength="100" required>
+                                </div>
+
+                                <div class="modal-field">
+                                    <label>Warna *</label>
+                                    <input name="varian[{{ $index }}][warna]"
+                                        value="{{ data_get($varian, 'warna') }}"
+                                        maxlength="100" required>
+                                </div>
+
+                                <div class="modal-field">
+                                    <label>Ukuran *</label>
+                                    <input name="varian[{{ $index }}][ukuran]"
+                                        value="{{ data_get($varian, 'ukuran') }}"
+                                        maxlength="30" required>
+                                </div>
+
+                                <div class="modal-field">
+                                    <label>Stok *</label>
+                                    <input name="varian[{{ $index }}][stok]"
+                                        type="number" min="0" step="1"
+                                        value="{{ data_get($varian, 'stok') }}"
+                                        required>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <button type="button" class="btn-add-variant edit-variant-action"
+                        onclick="tambahVarianEdit({{ $item->id_produk }})">
+                        <i data-lucide="plus"></i> Tambah Varian
+                    </button>
+
+                    <p class="form-note edit-variant-note">
+                        Varian lama tidak dihapus dari riwayat transaksi.
+                        Untuk menjaga riwayat, penghapusan varian lama dilakukan terpisah.
+                    </p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel"
+                        onclick="closeModal('editProduk{{ $item->id_produk }}')">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn-modal-save">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
         </div>
-    @endforeach
+    </div>
+@endforeach
 
     <!-- MODAL DETAIL SETIAP PRODUK -->
     @foreach($produk as $item)
@@ -1326,6 +1506,11 @@
             const row = document.createElement('div');
             row.className = 'variant-row';
             row.innerHTML = `
+                <div class="modal-field">
+    <label>SKU Varian *</label>
+    <input name="varian[${nomorVarian}][code_varian]"
+           required maxlength="100" placeholder="Kode SKU unik">
+</div>
                 <div class="modal-field"><label>Desain *</label><input name="varian[${nomorVarian}][desain]" required maxlength="100" placeholder="Contoh: Motif Kelimutu"></div>
                 <div class="modal-field"><label>Warna *</label><input name="varian[${nomorVarian}][warna]" required maxlength="100" placeholder="Contoh: Hitam"></div>
                 <div class="modal-field"><label>Ukuran *</label><input name="varian[${nomorVarian}][ukuran]" required maxlength="30" placeholder="M"></div>
@@ -1352,6 +1537,11 @@
             const row = document.createElement('div');
             row.className = 'variant-row';
             row.innerHTML = `
+                <div class="modal-field">
+    <label>SKU Varian *</label>
+    <input name="varian[${i}][code_varian]"
+           required maxlength="100" placeholder="Kode SKU unik">
+</div>
                 <div class="modal-field"><label>Desain *</label><input name="varian[${i}][desain]" maxlength="100" required placeholder="Nama desain"></div>
                 <div class="modal-field"><label>Warna *</label><input name="varian[${i}][warna]" maxlength="100" required placeholder="Warna"></div>
                 <div class="modal-field"><label>Ukuran *</label><input name="varian[${i}][ukuran]" maxlength="30" required placeholder="M"></div>
@@ -1392,6 +1582,14 @@
         if (menuButton) menuButton.addEventListener('click', openSidebar);
         if (overlay) overlay.addEventListener('click', closeSidebar);
         window.addEventListener('resize', function() { if (window.innerWidth > 700) closeSidebar(); });
+    
+        @if ($errors->any() && old('_form_type') === 'edit' && old('_produk_id'))
+    document.addEventListener('DOMContentLoaded', function () {
+        openModal(@json('editProduk' . old('_produk_id')));
+    });
+@endif
+
     </script>
+
 </body>
 </html>

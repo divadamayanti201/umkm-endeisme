@@ -66,7 +66,7 @@ class TransaksiController extends Controller
         $query = DB::table('transaksi');
 
         if ($userNameCol) {
-            $query->leftJoin('users', 'transaksi.id_user', '=', 'users.id')
+            $query->leftJoin('users', 'transaksi.id_user', '=', 'users.id_user')
                 ->select('transaksi.*', DB::raw("{$userNameCol} as nama_kasir"));
         } else {
             $query->select('transaksi.*', DB::raw("'-' as nama_kasir"));

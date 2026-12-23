@@ -35,7 +35,7 @@ class AuthController extends Controller
                 'username' => 'Username atau password salah.',
             ])->withInput();
         }
-if (! $user->is_active) {
+if ($user->status !== 'aktif') {
     return back()->withErrors([
         'username' => 'Akun Anda tidak aktif.',
     ])->withInput();

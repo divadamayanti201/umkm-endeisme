@@ -13,8 +13,18 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $totalProduk = Product::count();
-        $totalVarian = ProductVariant::count();
+        $productTable = Schema::hasTable('produk') ? 'produk' : 'products';
+$variantTable = Schema::hasTable('varian_produk')
+    ? 'varian_produk'
+    : 'product_variants';
+
+$totalProduk = Schema::hasTable($productTable)
+    ? DB::table($productTable)->count()
+    : 0;
+
+$totalVarian = Schema::hasTable($variantTable)
+    ? DB::table($variantTable)->count()
+    : 0;
 
         $totalTransaksi = Schema::hasTable('transactions')
             ? DB::table('transactions')->count()

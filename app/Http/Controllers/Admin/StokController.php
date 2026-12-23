@@ -29,6 +29,20 @@ class StokController extends Controller
         $movementTable = Schema::hasTable('stock_movements') ? 'stock_movements' : 'stok_masuk';
 
         $prodNameCol = Schema::hasColumn($productTable, 'name') ? 'name' : 'nama_produk';
+        $productPk = Schema::hasColumn($productTable, 'id')
+    ? 'id'
+    : 'id_produk';
+
+$variantPk = Schema::hasColumn($variantTable, 'id')
+    ? 'id'
+    : 'id_varian';
+        $productPk = Schema::hasColumn($productTable, 'id')
+    ? 'id'
+    : 'id_produk';
+
+$variantPk = Schema::hasColumn($variantTable, 'id')
+    ? 'id'
+    : 'id_varian';
         $stockCol = $this->resolveStockColumn($variantTable);
         $varProdFk = Schema::hasColumn($variantTable, 'product_id') ? 'product_id' : 'id_produk';
         $varCodeCol = Schema::hasColumn($variantTable, 'sku')
@@ -64,7 +78,7 @@ class StokController extends Controller
                 $productTable,
                 "{$variantTable}.{$varProdFk}",
                 '=',
-                "{$productTable}.id"
+                "{$productTable}.{$productPk}"
             )
             ->select(
                 "{$variantTable}.*",
@@ -108,7 +122,7 @@ class StokController extends Controller
                 $productTable,
                 "{$variantTable}.{$varProdFk}",
                 '=',
-                "{$productTable}.id"
+                "{$productTable}.{$productPk}"
             )
             ->select(
                 "{$variantTable}.*",
@@ -134,13 +148,13 @@ class StokController extends Controller
                 $variantTable,
                 "{$movementTable}.{$movVarFk}",
                 '=',
-                "{$variantTable}.id"
+                "{$variantTable}.{$variantPk}"
             )
             ->leftJoin(
                 $productTable,
                 "{$variantTable}.{$varProdFk}",
                 '=',
-                "{$productTable}.id"
+                "{$productTable}.{$productPk}"
             )
             ->leftJoin(
                 'users',
@@ -155,8 +169,10 @@ class StokController extends Controller
                 $movNoteCol ? "{$movementTable}.{$movNoteCol} as keterangan_val" : DB::raw("'' as keterangan_val"),
                 $varColorCol ? "{$variantTable}.{$varColorCol} as warna_val" : DB::raw("'' as warna_val"),
                 $varSizeCol ? "{$variantTable}.{$varSizeCol} as ukuran_val" : DB::raw("'' as ukuran_val"),
+                
                 "{$productTable}.{$prodNameCol} as nama_produk",
                 "users.{$userNameCol} as nama_petugas"
+                
             );
 
         if ($movementTable === 'stock_movements' && Schema::hasColumn($movementTable, 'type')) {
@@ -236,7 +252,7 @@ class StokController extends Controller
 
         $request->validate([
             'id_varian' => "required|exists:{$variantTable},{$varPk}",
-            'jumlah' => 'required|integer|min:1',
+            'jumlah' => 'required|integer|min:1|max:2147483647',
             'tanggal_masuk' => 'required|date',
             'keterangan' => 'nullable|string|max:255',
         ]);
@@ -252,8 +268,17 @@ class StokController extends Controller
             }
 
             $stokSebelum = (int) ($varian->{$stockCol} ?? 0);
-            $jumlahMasuk = (int) $request->jumlah;
-            $stokSesudah = $stokSebelum + $jumlahMasuk;
+$jumlahMasuk = (int) $request->jumlah;
+
+$batasMaksimalStok = 4294967295;
+
+if ($jumlahMasuk > $batasMaksimalStok - $stokSebelum) {
+    throw \Illuminate\Validation\ValidationException::withMessages([
+        'jumlah' => 'Jumlah stok melebihi batas maksimum penyimpanan.'
+    ]);
+}
+
+$stokSesudah = $stokSebelum + $jumlahMasuk;
 
             DB::table($variantTable)
                 ->where($varPk, $request->id_varian)
